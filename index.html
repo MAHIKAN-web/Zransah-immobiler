@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#123c32">
+<title>ZRANSAH IMMOBILIER</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f4;color:#24332d}
+header{background:#123c32;color:white;padding:22px}
+header h1{margin:0;font-size:23px}
+header p{margin:7px 0 0;color:#d2e5dc}
+nav{display:flex;gap:8px;flex-wrap:wrap;background:white;padding:12px;position:sticky;top:0;z-index:2}
+nav button{border:0;background:#edf2ef;padding:11px;border-radius:7px;cursor:pointer}
+nav button.active{background:#176b50;color:white}
+main{padding:18px;max-width:1100px;margin:auto}
+h2{color:#123c32}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:white;padding:18px;border-radius:10px;box-shadow:0 2px 7px #0001}
+.card strong{display:block;font-size:24px;color:#176b50;margin-top:10px}
+.panel{background:white;padding:18px;border-radius:10px;margin-top:16px}
+input,select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ccd5cf;border-radius:6px}
+label{font-size:14px;font-weight:bold}
+.action{background:#176b50;color:white;border:0;padding:12px 17px;border-radius:6px;cursor:pointer}
+.delete{background:#a52e2e;color:white;border:0;padding:7px;border-radius:5px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left;font-size:14px}
+.table-wrap{overflow-x:auto}
+.section{display:none}
+.section.active{display:block}
+small{color:#66776e}
+footer{text-align:center;padding:25px;color:#68776e}
+</style>
+</head>
+<body>
+
+<header>
+<h1>ZRANSAH IMMOBILIER</h1>
+<p>Votre patrimoine, notre priorité</p>
+<p id="owner">Espace propriétaire</p>
+</header>
+
+<nav>
+<button class="active" onclick="show('dashboard',this)">Tableau de bord</button>
+<button onclick="show('houses',this)">Mes maisons</button>
+<button onclick="show('tenants',this)">Locataires</button>
+<button onclick="show('payments',this)">Loyers</button>
+<button onclick="show('expenses',this)">Dépenses</button>
+<button onclick="show('reports',this)">Rapports</button>
+<button onclick="show('profile',this)">Mon profil</button>
+</nav>
+
+<main>
+
+<section id="dashboard" class="section active">
+<h2>Tableau de bord</h2>
+<div class="cards">
+<div class="card">Biens immobiliers<strong id="nh">0</strong></div>
+<div class="card">Locataires<strong id="nt">0</strong></div>
+<div class="card">Loyers encaissés<strong id="np">0 FCFA</strong></div>
+<div class="card">Dépenses<strong id="ne">0 FCFA</strong></div>
+</div>
+<div class="panel">
+<h3>Bienvenue dans votre espace immobilier</h3>
+<p>Suivez vos maisons, vos locataires, vos loyers et vos dépenses au même endroit.</p>
+<p><strong>Monnaie : FCFA</strong></p>
+</div>
+<div class="panel">
+<h3>Derniers paiements</h3>
+<div id="recent">Aucun paiement enregistré.</div>
+</div>
+</section>
+
+<section id="houses" class="section">
+<h2>Mes biens immobiliers</h2>
+<div class="panel">
+<h3>Ajouter un bien</h3>
+<form id="houseForm">
+<label>Nom du bien</label>
+<input id="houseName" placeholder="Ex : Maison familiale" required>
+<label>Type de bien</label>
+<select id="houseType">
+<option>Maison individuelle</option>
+<option>Immeuble</option>
+<option>Appartement</option>
+<option>Chambres à louer</option>
+<option>Terrain</option>
+</select>
+<label>Adresse</label>
+<input id="houseAddress" placeholder="Adresse du bien">
+<label>Description</label>
+<input id="houseDescription" placeholder="Informations complémentaires">
+<button class="action">Enregistrer le bien</button>
+</form>
+</div>
+<div class="panel">
+<h3>Liste des biens</h3>
+<div id="houseList"></div>
+</div>
+</section>
+
+<section id="tenants" class="section">
+<h2>Gestion des locataires</h2>
+<div class="panel">
+<h3>Ajouter un locataire</h3>
+<form id="tenantForm">
+<label>Nom et prénom</label>
+<input id="tenantName" required>
+<label>Téléphone</label>
+<input id="tenantPhone" type="tel" required>
+<label>E-mail</label>
+<input id="tenantEmail" type="email">
+<button class="action">Enregistrer le locataire</button>
+</form>
+</div>
+<div class="panel">
+<h3>Liste des locataires</h3>
+<div id="tenantList"></div>
+</div>
+</section>
+
+<section id="payments" class="section">
+<h2>Encaissement des loyers</h2>
+<div class="panel">
+<form id="paymentForm">
+<label>Locataire</label>
+<select id="paymentTenant" required></select>
+<label>Montant reçu (FCFA)</label>
+<input id="paymentAmount" type="number" min="1" required>
+<label>Date du paiement</label>
+<input id="paymentDate" type="date" required>
+<label>Moyen de paiement</label>
+<select id="paymentMethod">
+<option>Espèces</option>
+<option>Orange Money</option>
+<option>MTN Money</option>
+<option>Wave</option>
+<option>Virement bancaire</option>
+</select>
+<label>Mois concerné</label>
+<input id="paymentPeriod" type="month" required>
+<button class="action">Enregistrer le paiement</button>
+</form>
+</div>
+<div class="panel">
+<h3>Historique des paiements</h3>
+<div id="paymentList"></div>
+</div>
+</section>
+
+<section id="expenses" class="section">
+<h2>Gestion des dépenses</h2>
+<div class="panel">
+<form id="expenseForm">
+<label>Motif de la dépense</label>
+<input id="expenseName" placeholder="Ex : Réparation toiture" required>
+<label>Montant (FCFA)</label>
+<input id="expenseAmount" type="number" min="1" required>
+<label>Date</label>
+<input id="expenseDate" type="date" required>
+<button class="action">Enregistrer la dépense</button>
+</form>
+</div>
+<div class="panel">
+<h3>Historique des dépenses</h3>
+<div id="expenseList"></div>
+</div>
+</section>
+
+<section id="reports" class="section">
+<h2>Rapports financiers</h2>
+<div class="cards">
+<div class="card">Total encaissé<strong id="reportIncome">0 FCFA</strong></div>
+<div class="card">Total dépensé<strong id="reportExpense">0 FCFA</strong></div>
+<div class="card">Solde<strong id="reportBalance">0 FCFA</strong></div>
+</div>
+</section>
+
+<section id="profile" class="section">
+<h2>Mon profil propriétaire</h2>
+<div class="panel">
+<form id="profileForm">
+<label>Nom et prénom</label>
+<input id="profileName" placeholder="Votre nom">
+<label>Téléphone</label>
+<input id="profilePhone" type="tel" placeholder="Votre numéro">
+<label>E-mail</label>
+<input id="profileEmail" type="email" placeholder="Votre adresse e-mail">
+<button class="action">Enregistrer mon profil</button>
+</form>
+</div>
+</section>
+
+</main>
+
+<footer>ZRANSAH IMMOBILIER – Gestion immobilière</footer>
+
+<script>
+const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
+const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
+const money=n=>Number(n).toLocaleString("fr-FR")+" FCFA";
+
+function show(id,btn){
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+}
+
+function render(){
+let houses=getData("houses"),tenants=getData("tenants");
+let payments=getData("payments"),expenses=getData("expenses");
+document.getElementById("nh").textContent=houses.length;
+document.getElementById("nt").textContent=tenants.length;
+let income=payments.reduce((a,p)=>a+Number(p.amount),0);
+let cost=expenses.reduce((a,e)=>a+Number(e.amount),0);
+document.getElementById("np").textContent=money(income);
+document.getElementById("ne").textContent=money(cost);
+document.getElementById("reportIncome").textContent=money(income);
+document.getElementById("reportExpense").textContent=money(cost);
+document.getElementById("reportBalance").textContent=money(income-cost);
+
+document.getElementById("houseList").innerHTML=houses.map((h,i)=>
+`<p><b>${h.name}</b> – ${h.type}<br><small>${h.address||""}</small>
+<button class="delete" onclick="removeItem('houses',${i})">Supprimer</button></p>`).join("")||"Aucun bien enregistré.";
+
+document.getElementById("tenantList").innerHTML=tenants.map((t,i)=>
+`<p><b>${t.name}</b> – ${t.phone}<br>${t.email||""}
+<button class="delete" onclick="removeItem('tenants',${i})">Supprimer</button></p>`).join("")||"Aucun locataire.";
+
+document.getElementById("paymentTenant").innerHTML=
+tenants.map(t=>`<option value="${t.name}">${t.name}</option>`).join("");
+
+document.getElementById("paymentList").innerHTML=payments.map(p=>
+`<p>${p.date} – ${p.tenant} – ${money(p.amount)} – ${p.method}</p>`).join("")||"Aucun paiement.";
+
+document.getElementById("expenseList").innerHTML=expenses.map(e=>
+`<p>${e.date} – ${e.name} – ${money(e.amount)}</p>`).join("")||"Aucune dépense.";
+
+document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
+`<p>${p.tenant} – ${money(p.amount)} – ${p.date}</p>`).join("")||"Aucun paiement enregistré.";
+}
+
+function removeItem(key,index){
+if(confirm("Confirmer la suppression ?")){
+let data=getData(key);data.splice(index,1);saveData(key,data);render();
+}}
+
+document.getElementById("houseForm").onsubmit=e=>{
+e.preventDefault();
+let data=getData("houses");
+data.push({name:houseName.value,type:houseType.value,address:houseAddress.value,description:houseDescription.value});
+saveData("houses",data);e.target.reset();render();alert("Bien enregistré.");
+};
+
+document.getElementById("tenantForm").onsubmit=e=>{
+e.preventDefault();
+let data=getData("tenants");
+data.push({name:tenantName.value,phone:tenantPhone.value,email:tenantEmail.value});
+saveData("tenants",data);e.target.reset();render();alert("Locataire enregistré.");
+};
+
+document.getElementById("paymentForm").onsubmit=e=>{
+e.preventDefault();
+let data=getData("payments");
+data.push({tenant:paymentTenant.value,amount:paymentAmount.value,date:paymentDate.value,method:paymentMethod.value,period:paymentPeriod.value});
+saveData("payments",data);e.target.reset();render();alert("Paiement enregistré.");
+};
+
+document.getElementById("expenseForm").onsubmit=e=>{
+e.preventDefault();
+let data=getData("expenses");
+data.push({name:expenseName.value,amount:expenseAmount.value,date:expenseDate.value});
+saveData("expenses",data);e.target.reset();render();alert("Dépense enregistrée.");
+};
+
+document.getElementById("profileForm").onsubmit=e=>{
+e.preventDefault();
+let profile={name:profileName.value,phone:profilePhone.value,email:profileEmail.value};
+localStorage.setItem("ownerProfile",JSON.stringify(profile));
+document.getElementById("owner").textContent=profile.name||"Espace propriétaire";
+alert("Profil enregistré.");
+};
+
+const profile=JSON.parse(localStorage.getItem("ownerProfile")||"{}");
+profileName.value=profile.name||"";
+profilePhone.value=profile.phone||"";
+profileEmail.value=profile.email||"";
+document.getElementById("owner").textContent=profile.name||"Espace propriétaire";
+render();
+</script>
+</body>
+</html>
