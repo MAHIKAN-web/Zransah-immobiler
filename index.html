@@ -33,6 +33,9 @@ th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left;font-size:14px}
 small{color:#66776e}
 footer{text-align:center;padding:25px;color:#68776e}
 </style>
+  
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
 </head>
 <body>
 
@@ -198,6 +201,20 @@ footer{text-align:center;padding:25px;color:#68776e}
 <footer>ZRANSAH IMMOBILIER – Gestion immobilière</footer>
 
 <script>
+const SUPABASE_URL =
+    "https://wcmfgsawbndidxhteoic.supabase.co";
+
+const SUPABASE_KEY =
+    "sb_publishable_OiJRYpwCLjVpMHBXnC4_Xw_-Vsl7B_U";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+   console.log("Client Supabase initialisé :", !!supabaseClient);
+
+console.log("Connexion Supabase initialisée.");
+  
 const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
 const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
 const money=n=>Number(n).toLocaleString("fr-FR")+" FCFA";
