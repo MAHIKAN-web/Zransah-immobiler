@@ -39,6 +39,41 @@ footer{text-align:center;padding:25px;color:#68776e}
 </head>
 <body>
 
+<section id="resetPasswordScreen" hidden style="max-width:420px;margin:50px auto;padding:25px;background:white;border-radius:12px;box-shadow:0 2px 12px #ccc;">
+
+    <h2>Nouveau mot de passe</h2>
+
+    <p>Choisis ton nouveau mot de passe pour sécuriser ton compte.</p>
+
+    <form id="resetPasswordForm">
+
+        <label>Nouveau mot de passe</label>
+        <input
+            type="password"
+            id="newPassword"
+            minlength="8"
+            required
+            placeholder="8 caractères minimum"
+        >
+
+        <label>Confirmer le mot de passe</label>
+        <input
+            type="password"
+            id="confirmPassword"
+            minlength="8"
+            required
+            placeholder="Répète ton mot de passe"
+        >
+
+        <button type="submit" class="action">
+            Enregistrer le nouveau mot de passe
+        </button>
+
+        <p id="resetMessage"></p>
+
+    </form>
+</section>
+
 <header>
 <h1>ZRANSAH IMMOBILIER</h1>
 <p>Votre patrimoine, notre priorité</p>
@@ -214,6 +249,74 @@ const supabaseClient = window.supabase.createClient(
    console.log("Client Supabase initialisé :", !!supabaseClient);
 
 console.log("Connexion Supabase initialisée.");
+
+  
+// Détection du retour depuis le lien de réinitialisation
+supabaseClient.auth.onAuthStateChange((event, session) => {
+
+    if (event === "PASSWORD_RECOVERY") {
+
+        document.getElementById("resetPasswordScreen").hidden = false;
+
+        document.querySelector("header").hidden = true;
+        document.querySelector("nav").hidden = true;
+        document.querySelector("main").hidden = true;
+
+        const footer = document.querySelector("footer");
+        if (footer) footer.hidden = true;
+
+    }
+
+});
+
+// Enregistrement du nouveau mot de passe
+document.getElementById("resetPasswordForm").addEventListener("submit", async (e) => {
+
+    e.preventDefault();
+
+    const newPassword = document.getElementById("newPassword").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
+    const message = document.getElementById("resetMessage");
+
+    if (newPassword.length < 8) {
+        message.textContent = "Le mot de passe doit contenir au moins 8 caractères.";
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        message.textContent = "Les deux mots de passe ne correspondent pas.";
+        return;
+    }
+
+    message.textContent = "Enregistrement en cours...";
+
+    const { data, error } = await supabaseClient.auth.updateUser({
+        password: newPassword
+    });
+
+    if (error) {
+        message.textContent = "Erreur : " + error.message;
+        return;
+    }
+
+    const user = data.user;
+
+    const { error: profileError } = await supabaseClient
+        .from("profiles")
+        .update({ must_change_password: false })
+        .eq("id", user.id);
+
+    if (profileError) {
+        message.textContent = "Mot de passe modifié, mais erreur de mise à jour du profil : " + profileError.message;
+        return;
+    }
+
+    message.textContent = "Mot de passe modifié avec succès ! Tu peux maintenant te connecter.";
+
+    document.getElementById("resetPasswordForm").reset();
+
+});
+
   
 const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
 const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
