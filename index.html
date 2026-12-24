@@ -1,4 +1,4 @@
- 
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -13,6 +13,9 @@ header{background:#123c32;color:white;padding:22px}
 header h1{margin:0;font-size:23px}
 header p{margin:7px 0 0;color:#d2e5dc}
 nav{display:flex;gap:8px;flex-wrap:wrap;background:white;padding:12px;position:sticky;top:0;z-index:2}
+[hidden] {
+    display: none !important;
+}
 nav button{border:0;background:#edf2ef;padding:11px;border-radius:7px;cursor:pointer}
 nav button.active{background:#176b50;color:white}
 main{padding:18px;max-width:1100px;margin:auto}
@@ -38,6 +41,77 @@ footer{text-align:center;padding:25px;color:#68776e}
   
 </head>
 <body>
+
+
+<section id="loginScreen"
+    style="max-width:420px;margin:50px auto;padding:25px;background:white;border-radius:12px;box-shadow:0 2px 12px #ccc;">
+
+    <h2>Connexion propriétaire</h2>
+
+    <p>Bienvenue dans votre espace immobilier.</p>
+
+    <form id="loginForm">
+
+        <label>Adresse e-mail</label>
+        <input
+            type="email"
+            id="loginEmail"
+            required
+            placeholder="Ton adresse e-mail">
+
+        <label>Mot de passe</label>
+        <input
+            type="password"
+            id="loginPassword"
+            required
+            placeholder="Ton mot de passe">
+
+        <button type="submit" class="action">
+            Se connecter
+        </button>
+
+        <p id="loginMessage"></p>
+
+    </form>
+
+    <p>
+        <button type="button" id="showForgotPassword" class="action">
+            Mot de passe oublié ?
+        </button>
+    </p>
+
+</section>
+
+
+<section id="forgotPasswordScreen" hidden
+    style="max-width:420px;margin:50px auto;padding:25px;background:white;border-radius:12px;box-shadow:0 2px 12px #ccc;">
+
+    <h2>Mot de passe oublié</h2>
+
+    <p>Saisis ton adresse e-mail pour recevoir un lien de réinitialisation.</p>
+
+    <form id="forgotPasswordForm">
+
+        <label>Adresse e-mail</label>
+        <input
+            type="email"
+            id="recoveryEmail"
+            required
+            placeholder="Ton adresse e-mail">
+
+        <button type="submit" class="action">
+            Envoyer le lien
+        </button>
+
+        <p id="forgotMessage"></p>
+</form>
+
+<button type="button" id="backToLogin" class="action">
+    Retour à la connexion
+</button>
+
+</section>
+
 
 <section id="resetPasswordScreen" hidden style="max-width:420px;margin:50px auto;padding:25px;background:white;border-radius:12px;box-shadow:0 2px 12px #ccc;">
 
@@ -74,13 +148,13 @@ footer{text-align:center;padding:25px;color:#68776e}
     </form>
 </section>
 
-<header>
+<header hidden>
 <h1>ZRANSAH IMMOBILIER</h1>
 <p>Votre patrimoine, notre priorité</p>
 <p id="owner">Espace propriétaire</p>
 </header>
 
-<nav>
+<nav hidden>
 <button class="active" onclick="show('dashboard',this)">Tableau de bord</button>
 <button onclick="show('houses',this)">Mes maisons</button>
 <button onclick="show('tenants',this)">Locataires</button>
@@ -90,7 +164,7 @@ footer{text-align:center;padding:25px;color:#68776e}
 <button onclick="show('profile',this)">Mon profil</button>
 </nav>
 
-<main>
+<main hidden>
 
 <section id="dashboard" class="section active">
 <h2>Tableau de bord</h2>
@@ -233,7 +307,7 @@ footer{text-align:center;padding:25px;color:#68776e}
 
 </main>
 
-<footer>ZRANSAH IMMOBILIER – Gestion immobilière</footer>
+<footer hidden>ZRANSAH IMMOBILIER – Gestion immobilière</footer>
 
 <script>
 const SUPABASE_URL =
@@ -250,24 +324,199 @@ const supabaseClient = window.supabase.createClient(
 
 console.log("Connexion Supabase initialisée.");
 
+
+// Afficher le formulaire de récupération
+document.getElementById("showForgotPassword").addEventListener("click", () => {
+    document.getElementById("loginScreen").hidden = true;
+    document.getElementById("forgotPasswordScreen").hidden = false;
+});
+
+// Revenir au formulaire de connexion
+document.getElementById("backToLogin").addEventListener("click", () => {
+    document.getElementById("forgotPasswordScreen").hidden = true;
+    document.getElementById("loginScreen").hidden = false;
+});
+
+
+
+// Identifiant du propriétaire principal
+const OWNER_PRINCIPAL_ID = "a8f7d967-35fe-4528-ba42-16d9044c86eb";
+
+// Connexion sécurisée du propriétaire
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+
+    e.preventDefault();
+
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const message = document.getElementById("loginMessage");
+
+    message.textContent = "Connexion en cours...";
+
+    // 1. Authentification auprès de Supabase
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+    });
+
+    if (error) {
+        message.textContent = "Erreur de connexion : " + error.message;
+        return;
+    }
+
+    const user = data.user;
+
+// Vérifier les autorisations du propriétaire
+const authorized = await verifyOwnerSession(user);
+
+if (!authorized) {
+    message.textContent =
+        "Accès refusé. Vérifie ton compte ou la récupération de ton mot de passe.";
+    return;
+}
+
+message.textContent = "";
+
+console.log("Propriétaire principal connecté :", user.email);
+
+});
+
+// Demande d'envoi du lien de réinitialisation
+document.getElementById("forgotPasswordForm").addEventListener("submit", async (e) => {
+
+    e.preventDefault();
+
+    const email = document.getElementById("recoveryEmail").value.trim();
+    const message = document.getElementById("forgotMessage");
+
+    message.textContent = "Envoi du lien en cours...";
+
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: "https://mahikan-web.github.io/Zransah-immobilier/"
+    });
+
+    if (error) {
+        message.textContent = "Erreur : " + error.message;
+        return;
+    }
+
+    message.textContent = "Un lien de réinitialisation a été envoyé. Consulte ta boîte e-mail.";
+});
+
+// Afficher l'écran de connexion
+function showLoginScreen() {
+
+    document.getElementById("loginScreen").hidden = false;
+    document.getElementById("forgotPasswordScreen").hidden = true;
+    document.getElementById("resetPasswordScreen").hidden = true;
+
+    document.querySelector("header").hidden = true;
+    document.querySelector("nav").hidden = true;
+    document.querySelector("main").hidden = true;
+    document.querySelector("footer").hidden = true;
+
+}
+
+// Afficher l'application après vérification du propriétaire
+function showAppScreen() {
+
+    document.getElementById("loginScreen").hidden = true;
+    document.getElementById("forgotPasswordScreen").hidden = true;
+    document.getElementById("resetPasswordScreen").hidden = true;
+
+    document.querySelector("header").hidden = false;
+    document.querySelector("nav").hidden = false;
+    document.querySelector("main").hidden = false;
+    document.querySelector("footer").hidden = false;
+
+}
   
-// Détection du retour depuis le lien de réinitialisation
+
+async function verifyOwnerSession(user) {
+
+    if (!user || user.id !== OWNER_PRINCIPAL_ID) {
+        await supabaseClient.auth.signOut();
+        showLoginScreen();
+        return false;
+    }
+
+    const { data: profile, error } = await supabaseClient
+        .from("profiles")
+        .select("id, role, owner_id, must_change_password")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (error || !profile) {
+        await supabaseClient.auth.signOut();
+        showLoginScreen();
+        return false;
+    }
+
+    if (
+        profile.role !== "proprietaire" ||
+        profile.owner_id !== OWNER_PRINCIPAL_ID ||
+        profile.must_change_password === true
+    ) {
+        await supabaseClient.auth.signOut();
+        showLoginScreen();
+        return false;
+    }
+
+    showAppScreen();
+    return true;
+}
+
+
+
+let sessionCheckInProgress = false;
+
+// Gestion des événements d'authentification
 supabaseClient.auth.onAuthStateChange((event, session) => {
 
     if (event === "PASSWORD_RECOVERY") {
 
+        document.getElementById("loginScreen").hidden = true;
+        document.getElementById("forgotPasswordScreen").hidden = true;
         document.getElementById("resetPasswordScreen").hidden = false;
 
         document.querySelector("header").hidden = true;
         document.querySelector("nav").hidden = true;
         document.querySelector("main").hidden = true;
+        document.querySelector("footer").hidden = true;
 
-        const footer = document.querySelector("footer");
-        if (footer) footer.hidden = true;
-
+        return;
     }
 
+    if (event === "SIGNED_OUT") {
+        showLoginScreen();
+        return;
+    }
+
+   
 });
+
+
+// Vérification de la session au démarrage
+async function checkExistingSession() {
+
+    showLoginScreen();
+
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+        console.error("Erreur de vérification de session :", error.message);
+        return;
+    }
+
+    if (data.session) {
+        await verifyOwnerSession(data.session.user);
+    }
+
+}
+
+// Lancer la vérification au chargement de la page
+checkExistingSession();
+
 
 // Enregistrement du nouveau mot de passe
 document.getElementById("resetPasswordForm").addEventListener("submit", async (e) => {
@@ -311,9 +560,26 @@ document.getElementById("resetPasswordForm").addEventListener("submit", async (e
         return;
     }
 
-    message.textContent = "Mot de passe modifié avec succès ! Tu peux maintenant te connecter.";
+  message.textContent = "Mot de passe enregistré. Fermeture de la session...";
 
-    document.getElementById("resetPasswordForm").reset();
+// Fermer la session de récupération
+const { error: logoutError } = await supabaseClient.auth.signOut();
+
+if (logoutError) {
+    message.textContent += " Déconnexion impossible : " + logoutError.message;
+    return;
+}
+
+message.textContent = "Mot de passe modifié avec succès !";
+
+document.getElementById("resetPasswordForm").reset();
+
+// Revenir à l'écran de connexion
+document.getElementById("resetPasswordScreen").hidden = true;
+document.getElementById("loginScreen").hidden = false;
+
+document.getElementById("loginMessage").textContent =
+    "Ton mot de passe a été modifié. Tu peux te connecter.";
 
 });
 
