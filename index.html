@@ -392,7 +392,7 @@ document.getElementById("forgotPasswordForm").addEventListener("submit", async (
     message.textContent = "Envoi du lien en cours...";
 
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: "https://mahikan-web.github.io/Zransah-immobilier/"
+       redirectTo: "https://mahikan-web.github.io/Zransah-immobiler/"
     });
 
     if (error) {
