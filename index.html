@@ -588,6 +588,67 @@ async function verifyOwnerSession(user) {
 
 
 
+async function verifyTenantSession(user) {
+
+    if (!user) {
+        showLoginScreen();
+        return false;
+    }
+
+    const { data: profile, error } = await supabaseClient
+        .from("profiles")
+        .select("id, role, owner_id, must_change_password, full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (
+        error ||
+        !profile ||
+        profile.role !== "locataire" ||
+        !profile.owner_id
+    ) {
+        await supabaseClient.auth.signOut();
+        showLoginScreen();
+        return false;
+    }
+
+    // Conserver l'identité du locataire connecté
+    window.currentTenantProfile = profile;
+
+    // Vérifier si le mot de passe provisoire doit être changé
+    if (profile.must_change_password === true) {
+
+        document.getElementById("loginScreen").hidden = true;
+        document.getElementById("forgotPasswordScreen").hidden = true;
+        document.getElementById("resetPasswordScreen").hidden = true;
+        document.getElementById("tenantPortalScreen").hidden = true;
+
+        document.querySelector("header").hidden = true;
+        document.querySelector("nav").hidden = true;
+        document.querySelector("main").hidden = true;
+        document.querySelector("footer").hidden = true;
+
+        document.getElementById("tenantPasswordChangeScreen").hidden = false;
+
+        return true;
+    }
+
+    // Afficher l'espace personnel du locataire
+    document.getElementById("loginScreen").hidden = true;
+    document.getElementById("forgotPasswordScreen").hidden = true;
+    document.getElementById("resetPasswordScreen").hidden = true;
+    document.getElementById("tenantPasswordChangeScreen").hidden = true;
+
+    document.querySelector("header").hidden = true;
+    document.querySelector("nav").hidden = true;
+    document.querySelector("main").hidden = true;
+    document.querySelector("footer").hidden = true;
+
+    document.getElementById("tenantPortalScreen").hidden = false;
+
+    return true;
+}
+
 
 let sessionCheckInProgress = false;
 
