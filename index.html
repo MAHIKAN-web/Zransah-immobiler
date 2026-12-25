@@ -152,6 +152,45 @@ footer{text-align:center;padding:25px;color:#68776e}
     </form>
 </section>
 
+  
+<section id="tenantPasswordChangeScreen" hidden
+    style="max-width:420px;margin:50px auto;padding:25px;background:white;border-radius:12px;box-shadow:0 2px 12px #ccc;">
+
+    <h2>Changer ton mot de passe</h2>
+
+    <p>
+        Pour sécuriser ton compte, tu dois remplacer
+        ton mot de passe provisoire.
+    </p>
+
+    <form id="tenantPasswordChangeForm">
+
+        <label>Nouveau mot de passe</label>
+        <input
+            type="password"
+            id="tenantNewPassword"
+            minlength="8"
+            required
+            placeholder="8 caractères minimum">
+
+        <label>Confirmer le nouveau mot de passe</label>
+        <input
+            type="password"
+            id="tenantConfirmPassword"
+            minlength="8"
+            required
+            placeholder="Répète ton mot de passe">
+
+        <button type="submit" class="action">
+            Enregistrer mon nouveau mot de passe
+        </button>
+
+        <p id="tenantPasswordMessage"></p>
+
+    </form>
+</section>
+  
+    
 <header hidden>
 <h1>ZRANSAH IMMOBILIER</h1>
 <p>Votre patrimoine, notre priorité</p>
