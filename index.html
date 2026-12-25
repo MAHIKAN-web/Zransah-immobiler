@@ -218,13 +218,27 @@ footer{text-align:center;padding:25px;color:#68776e}
 <div class="panel">
 <h3>Ajouter un locataire</h3>
 <form id="tenantForm">
-<label>Nom et prénom</label>
-<input id="tenantName" required>
-<label>Téléphone</label>
-<input id="tenantPhone" type="tel" required>
-<label>E-mail</label>
-<input id="tenantEmail" type="email">
-<button class="action">Enregistrer le locataire</button>
+    <label>Nom et prénom</label>
+    <input id="tenantName" required>
+
+    <label>Téléphone</label>
+    <input id="tenantPhone" type="tel" required>
+
+    <label>E-mail</label>
+    <input id="tenantEmail" type="email">
+
+    <label>Mot de passe provisoire</label>
+    <input
+        id="tenantPassword"
+        type="password"
+        minlength="8"
+        required
+        placeholder="8 caractères minimum"
+    >
+
+    <button class="action" id="saveTenantButton" type="submit">
+        Enregistrer le locataire et créer son compte
+    </button>
 </form>
 </div>
 <div class="panel">
@@ -676,12 +690,95 @@ data.push({name:houseName.value,type:houseType.value,address:houseAddress.value,
 saveData("houses",data);e.target.reset();render();alert("Bien enregistré.");
 };
 
-document.getElementById("tenantForm").onsubmit=e=>{
-e.preventDefault();
-let data=getData("tenants");
-data.push({name:tenantName.value,phone:tenantPhone.value,email:tenantEmail.value});
-saveData("tenants",data);e.target.reset();render();alert("Locataire enregistré.");
+
+document.getElementById("tenantForm").onsubmit = async (e) => {
+    e.preventDefault();
+
+    const button = document.getElementById("saveTenantButton");
+    button.disabled = true;
+    button.textContent = "Création du compte en cours...";
+
+    const name = document.getElementById("tenantName").value.trim();
+    const phone = document.getElementById("tenantPhone").value.trim();
+    const email = document.getElementById("tenantEmail").value.trim();
+    const password = document.getElementById("tenantPassword").value;
+
+    try {
+        // 1. Vérifier la session du propriétaire
+        const { data: userData, error: userError } =
+            await supabaseClient.auth.getUser();
+
+        if (userError || !userData.user) {
+            throw new Error("Session propriétaire introuvable.");
+        }
+
+        // 2. Enregistrer le locataire dans Supabase
+        const { data: tenant, error: tenantError } =
+            await supabaseClient
+                .from("tenants")
+                .insert({
+                    owner_id: userData.user.id,
+                    full_name: name,
+                    phone: phone,
+                    email: email || null
+                })
+                .select("id, full_name, phone, email, user_id")
+                .single();
+
+        if (tenantError) {
+            throw new Error("Enregistrement du locataire : " + tenantError.message);
+        }
+
+        // 3. Appeler la fonction sécurisée pour créer son compte
+        const { data: account, error: accountError } =
+            await supabaseClient.functions.invoke("create-tenant-account", {
+                body: {
+                    tenant_id: tenant.id,
+                    password: password
+                }
+            });
+
+        if (accountError || !account || !account.success) {
+            // Le locataire est conservé dans Supabase,
+            // même si la création de son compte échoue.
+            const reason = account?.error ||
+                accountError?.message ||
+                "Erreur inconnue.";
+
+            throw new Error(
+                "Locataire enregistré, mais création du compte impossible : " + reason
+            );
+        }
+
+        // 4. Conserver aussi le locataire dans la liste locale actuelle
+        let tenants = getData("tenants");
+
+        tenants.push({
+            id: tenant.id,
+            name: tenant.full_name,
+            phone: tenant.phone,
+            email: tenant.email,
+            user_id: account.user_id
+        });
+
+        saveData("tenants", tenants);
+
+        // 5. Actualiser l'application
+        e.target.reset();
+        render();
+
+        alert(
+            "Locataire enregistré et compte créé avec succès !"
+        );
+
+    } catch (error) {
+        alert(error.message || "Une erreur est survenue.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Enregistrer le locataire et créer son compte";
+    }
 };
+
 
 document.getElementById("paymentForm").onsubmit=e=>{
 e.preventDefault();
