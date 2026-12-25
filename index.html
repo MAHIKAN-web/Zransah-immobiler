@@ -675,6 +675,72 @@ document.getElementById("loginMessage").textContent =
 
 });
 
+// Changement obligatoire du mot de passe provisoire du locataire
+document.getElementById("tenantPasswordChangeForm")
+.addEventListener("submit", async (e) => {
+
+    e.preventDefault();
+
+    const newPassword =
+        document.getElementById("tenantNewPassword").value;
+
+    const confirmPassword =
+        document.getElementById("tenantConfirmPassword").value;
+
+    const message =
+        document.getElementById("tenantPasswordMessage");
+
+    if (newPassword.length < 8) {
+        message.textContent =
+            "Le mot de passe doit contenir au moins 8 caractères.";
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        message.textContent =
+            "Les deux mots de passe ne correspondent pas.";
+        return;
+    }
+
+    message.textContent = "Modification en cours...";
+
+    // 1. Modifier le mot de passe dans Supabase
+    const { data, error } =
+        await supabaseClient.auth.updateUser({
+            password: newPassword
+        });
+
+    if (error) {
+        message.textContent =
+            "Erreur : " + error.message;
+        return;
+    }
+
+    // 2. Récupérer le profil du locataire
+    const user = data.user;
+
+    const { error: profileError } = await supabaseClient
+        .from("profiles")
+        .update({ must_change_password: false })
+        .eq("id", user.id)
+        .eq("role", "locataire");
+
+    if (profileError) {
+        message.textContent =
+            "Mot de passe modifié, mais mise à jour du profil impossible : " +
+            profileError.message;
+        return;
+    }
+
+    // 3. Afficher un message de confirmation
+    message.textContent =
+        "Mot de passe modifié avec succès !";
+
+    document.getElementById("tenantPasswordChangeForm").reset();
+
+    // L'accès à l'espace locataire sera activé à l'étape suivante.
+});
+
   
 const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
 const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
