@@ -431,8 +431,14 @@ function showAppScreen() {
 
 }
   
+let passwordRecoveryInProgress = false;
 
 async function verifyOwnerSession(user) {
+
+        // Ne pas vérifier une session pendant la récupération du mot de passe
+    if (passwordRecoveryInProgress) {
+        return false;
+    }
 
     if (!user || user.id !== OWNER_PRINCIPAL_ID) {
         await supabaseClient.auth.signOut();
@@ -468,12 +474,15 @@ async function verifyOwnerSession(user) {
 
 
 
+
 let sessionCheckInProgress = false;
 
 // Gestion des événements d'authentification
 supabaseClient.auth.onAuthStateChange((event, session) => {
 
     if (event === "PASSWORD_RECOVERY") {
+
+        passwordRecoveryInProgress = true;
 
         document.getElementById("loginScreen").hidden = true;
         document.getElementById("forgotPasswordScreen").hidden = true;
@@ -487,32 +496,58 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
         return;
     }
 
-    if (event === "SIGNED_OUT") {
-        showLoginScreen();
-        return;
-    }
+   if (event === "SIGNED_OUT") {
 
+    passwordRecoveryInProgress = false;
+
+    showLoginScreen();
+
+    return;
+}
    
 });
 
 
+
 // Vérification de la session au démarrage
 async function checkExistingSession() {
+
+    // Vérifier si l'utilisateur arrive par un lien de récupération
+    const hashParams = new URLSearchParams(
+        window.location.hash.substring(1)
+    );
+
+    const queryParams = new URLSearchParams(
+        window.location.search
+    );
+
+    const isPasswordRecovery =
+        hashParams.get("type") === "recovery" ||
+        queryParams.has("code");
+
+    // Ne pas afficher la connexion ni vérifier le profil
+    // pendant une récupération de mot de passe
+   if (isPasswordRecovery || passwordRecoveryInProgress) {
+    return;
+}
 
     showLoginScreen();
 
     const { data, error } = await supabaseClient.auth.getSession();
 
     if (error) {
-        console.error("Erreur de vérification de session :", error.message);
+        console.error(
+            "Erreur de vérification de session :",
+            error.message
+        );
         return;
     }
 
     if (data.session) {
         await verifyOwnerSession(data.session.user);
     }
-
 }
+
 
 // Lancer la vérification au chargement de la page
 checkExistingSession();
