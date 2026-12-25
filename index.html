@@ -456,20 +456,38 @@ document.getElementById("backToLogin").addEventListener("click", () => {
 // Identifiant du propriétaire principal
 const OWNER_PRINCIPAL_ID = "a8f7d967-35fe-4528-ba42-16d9044c86eb";
 
-// Connexion sécurisée du propriétaire
+
+// Connexion sécurisée du propriétaire ou du locataire
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
 
     e.preventDefault();
 
-    const email = document.getElementById("loginEmail").value.trim();
+    const identifier = document.getElementById("loginEmail").value.trim();
     const password = document.getElementById("loginPassword").value;
     const message = document.getElementById("loginMessage");
 
     message.textContent = "Connexion en cours...";
 
-    // 1. Authentification auprès de Supabase
+    // 1. Préparer l'identifiant pour Supabase
+    let loginEmail = identifier;
+
+    // Si l'identifiant n'est pas une adresse e-mail,
+    // le convertir en adresse technique de locataire.
+    if (!identifier.includes("@")) {
+
+        const phoneDigits = identifier.replace(/\D/g, "");
+
+        if (phoneDigits.length < 8) {
+            message.textContent = "Numéro de téléphone invalide.";
+            return;
+        }
+
+        loginEmail = `locataire-${phoneDigits}@accounts.zransah.invalid`;
+    }
+
+    // 2. Authentification auprès de Supabase
     const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email: email,
+        email: loginEmail,
         password: password
     });
 
@@ -480,18 +498,47 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
 
     const user = data.user;
 
-// Vérifier les autorisations du propriétaire
-const authorized = await verifyOwnerSession(user);
+    // 3. Récupérer le profil et identifier le rôle
+    const { data: profile, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("id, role, owner_id, must_change_password")
+        .eq("id", user.id)
+        .maybeSingle();
 
-if (!authorized) {
-    message.textContent =
-        "Accès refusé. Vérifie ton compte ou la récupération de ton mot de passe.";
-    return;
-}
+    if (profileError || !profile) {
+        await supabaseClient.auth.signOut();
+        message.textContent = "Profil utilisateur introuvable.";
+        return;
+    }
 
-message.textContent = "";
+    message.textContent = "";
 
-console.log("Propriétaire principal connecté :", user.email);
+    // 4. Orienter l'utilisateur selon son rôle
+    if (profile.role === "proprietaire") {
+
+        const authorized = await verifyOwnerSession(user);
+
+        if (!authorized) {
+            message.textContent = "Accès propriétaire refusé.";
+        }
+
+        return;
+    }
+
+    if (profile.role === "locataire") {
+
+        const authorized = await verifyTenantSession(user);
+
+        if (!authorized) {
+            message.textContent = "Accès locataire refusé.";
+        }
+
+        return;
+    }
+
+    // 5. Refuser tout autre rôle
+    await supabaseClient.auth.signOut();
+    message.textContent = "Rôle utilisateur non autorisé.";
 
 });
 
