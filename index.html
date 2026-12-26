@@ -564,19 +564,25 @@ document.getElementById("forgotPasswordForm").addEventListener("submit", async (
     message.textContent = "Un lien de réinitialisation a été envoyé. Consulte ta boîte e-mail.";
 });
 
-// Afficher l'écran de connexion
+
 function showLoginScreen() {
 
     document.getElementById("loginScreen").hidden = false;
     document.getElementById("forgotPasswordScreen").hidden = true;
     document.getElementById("resetPasswordScreen").hidden = true;
 
+    // Masquer les écrans réservés au locataire
+    document.getElementById("tenantPasswordChangeScreen").hidden = true;
+    document.getElementById("tenantPortalScreen").hidden = true;
+
+    // Masquer les éléments de gestion du propriétaire
     document.querySelector("header").hidden = true;
     document.querySelector("nav").hidden = true;
     document.querySelector("main").hidden = true;
     document.querySelector("footer").hidden = true;
 
 }
+
 
 // Afficher l'application après vérification du propriétaire
 function showAppScreen() {
@@ -731,6 +737,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
 
 
+
 // Vérification de la session au démarrage
 async function checkExistingSession() {
 
@@ -747,15 +754,15 @@ async function checkExistingSession() {
         hashParams.get("type") === "recovery" ||
         queryParams.has("code");
 
-    // Ne pas afficher la connexion ni vérifier le profil
-    // pendant une récupération de mot de passe
-   if (isPasswordRecovery || passwordRecoveryInProgress) {
-    return;
-}
+    // Ne pas intervenir pendant une récupération de mot de passe
+    if (isPasswordRecovery || passwordRecoveryInProgress) {
+        return;
+    }
 
     showLoginScreen();
 
-    const { data, error } = await supabaseClient.auth.getSession();
+    const { data, error } =
+        await supabaseClient.auth.getSession();
 
     if (error) {
         console.error(
@@ -765,15 +772,45 @@ async function checkExistingSession() {
         return;
     }
 
-    if (data.session) {
-        await verifyOwnerSession(data.session.user);
+    if (!data.session) {
+        return;
     }
+
+    const user = data.session.user;
+
+    // Identifier le rôle de l'utilisateur
+    const { data: profile, error: profileError } =
+        await supabaseClient
+            .from("profiles")
+            .select("role")
+            .eq("id", user.id)
+            .maybeSingle();
+
+    if (profileError || !profile) {
+        await supabaseClient.auth.signOut();
+        showLoginScreen();
+        return;
+    }
+
+    // Orienter vers le bon espace
+    if (profile.role === "proprietaire") {
+        await verifyOwnerSession(user);
+        return;
+    }
+
+    if (profile.role === "locataire") {
+        await verifyTenantSession(user);
+        return;
+    }
+
+    // Refuser les autres rôles
+    await supabaseClient.auth.signOut();
+    showLoginScreen();
 }
 
 
 // Lancer la vérification au chargement de la page
 checkExistingSession();
-
 
 // Enregistrement du nouveau mot de passe
 document.getElementById("resetPasswordForm").addEventListener("submit", async (e) => {
@@ -903,7 +940,25 @@ document.getElementById("tenantPasswordChangeForm")
 
     document.getElementById("tenantPasswordChangeForm").reset();
 
-    // L'accès à l'espace locataire sera activé à l'étape suivante.
+   // Actualiser le profil du locataire
+const { data: updatedProfile, error: refreshError } =
+    await supabaseClient
+        .from("profiles")
+        .select("id, role, owner_id, must_change_password, full_name")
+        .eq("id", user.id)
+        .single();
+
+if (refreshError || !updatedProfile) {
+    message.textContent =
+        "Mot de passe modifié, mais impossible de recharger le profil.";
+    return;
+}
+
+window.currentTenantProfile = updatedProfile;
+
+// Ouvrir l'espace personnel
+document.getElementById("tenantPasswordChangeScreen").hidden = true;
+document.getElementById("tenantPortalScreen").hidden = false;
 });
 
   
