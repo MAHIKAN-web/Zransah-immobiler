@@ -641,6 +641,7 @@ async function verifyOwnerSession(user) {
 
 
 
+
 async function verifyTenantSession(user) {
 
     if (!user) {
@@ -648,6 +649,7 @@ async function verifyTenantSession(user) {
         return false;
     }
 
+    // 1. Vérifier le profil du locataire
     const { data: profile, error } = await supabaseClient
         .from("profiles")
         .select("id, role, owner_id, must_change_password, full_name")
@@ -665,10 +667,26 @@ async function verifyTenantSession(user) {
         return false;
     }
 
-    // Conserver l'identité du locataire connecté
-    window.currentTenantProfile = profile;
+    // 2. Vérifier le rattachement au dossier locataire
+    const { data: tenant, error: tenantError } =
+        await supabaseClient
+            .from("tenants")
+            .select("id, user_id, owner_id")
+            .eq("user_id", user.id)
+            .eq("owner_id", profile.owner_id)
+            .maybeSingle();
 
-    // Vérifier si le mot de passe provisoire doit être changé
+    if (tenantError || !tenant) {
+        await supabaseClient.auth.signOut();
+        showLoginScreen();
+        return false;
+    }
+
+    // 3. Conserver les informations du locataire connecté
+    window.currentTenantProfile = profile;
+    window.currentTenantRecord = tenant;
+
+    // 4. Si le mot de passe provisoire doit être changé
     if (profile.must_change_password === true) {
 
         document.getElementById("loginScreen").hidden = true;
@@ -686,7 +704,7 @@ async function verifyTenantSession(user) {
         return true;
     }
 
-    // Afficher l'espace personnel du locataire
+    // 5. Afficher l'espace personnel du locataire
     document.getElementById("loginScreen").hidden = true;
     document.getElementById("forgotPasswordScreen").hidden = true;
     document.getElementById("resetPasswordScreen").hidden = true;
@@ -701,7 +719,6 @@ async function verifyTenantSession(user) {
 
     return true;
 }
-
 
 let sessionCheckInProgress = false;
 
