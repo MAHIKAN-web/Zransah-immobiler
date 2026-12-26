@@ -961,6 +961,21 @@ document.getElementById("tenantPasswordChangeScreen").hidden = true;
 document.getElementById("tenantPortalScreen").hidden = false;
 });
 
+    // Déconnexion du locataire
+document.getElementById("tenantLogoutButton")
+.addEventListener("click", async () => {
+
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        alert("Erreur lors de la déconnexion : " + error.message);
+        return;
+    }
+
+    window.currentTenantProfile = null;
+    showLoginScreen();
+
+});
   
 const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
 const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
