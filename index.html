@@ -475,14 +475,15 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
     // le convertir en adresse technique de locataire.
     if (!identifier.includes("@")) {
 
-        const phoneDigits = identifier.replace(/\D/g, "");
+       const phoneDigits = identifier.replace(/\D/g, "");
 
-        if (phoneDigits.length < 8) {
-            message.textContent = "Numéro de téléphone invalide.";
-            return;
-        }
+if (!phoneDigits.startsWith("225") || phoneDigits.length !== 13) {
+    message.textContent =
+        "Saisis ton numéro au format international ivoirien : +225 suivi de 10 chiffres.";
+    return;
+}
 
-        loginEmail = `locataire-${phoneDigits}@accounts.zransah.invalid`;
+loginEmail = `locataire-${phoneDigits}@accounts.zransah.invalid`;
     }
 
     // 2. Authentification auprès de Supabase
@@ -965,9 +966,14 @@ const { data: updatedProfile, error: refreshError } =
         .eq("id", user.id)
         .single();
 
-if (refreshError || !updatedProfile) {
+if (
+    refreshError ||
+    !updatedProfile ||
+    updatedProfile.must_change_password !== false ||
+    updatedProfile.role !== "locataire"
+) {
     message.textContent =
-        "Mot de passe modifié, mais impossible de recharger le profil.";
+        "Mot de passe modifié, mais vérification du profil impossible.";
     return;
 }
 
@@ -1062,9 +1068,28 @@ document.getElementById("tenantForm").onsubmit = async (e) => {
     const name = document.getElementById("tenantName").value.trim();
     const phone = document.getElementById("tenantPhone").value.trim();
     const email = document.getElementById("tenantEmail").value.trim();
-    const password = document.getElementById("tenantPassword").value;
+   
+const password = document.getElementById("tenantPassword").value;
 
-    try {
+// Vérifier le format du numéro ivoirien
+const phoneDigits = phone.replace(/\D/g, "");
+
+if (!phoneDigits.startsWith("225") || phoneDigits.length !== 13) {
+    alert("Le numéro doit être au format +225 suivi de 10 chiffres.");
+    button.disabled = false;
+    button.textContent = "Enregistrer le locataire et créer son compte";
+    return;
+}
+
+if (password.length < 8) {
+    alert("Le mot de passe provisoire doit contenir au moins 8 caractères.");
+    button.disabled = false;
+    button.textContent = "Enregistrer le locataire et créer son compte";
+    return;
+}
+
+try {
+
         // 1. Vérifier la session du propriétaire
         const { data: userData, error: userError } =
             await supabaseClient.auth.getUser();
