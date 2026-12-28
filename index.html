@@ -322,7 +322,14 @@ footer{text-align:center;padding:25px;color:#68776e}
     <input id="tenantName" required>
 
     <label>Téléphone</label>
-    <input id="tenantPhone" type="tel" required>
+  <input
+    id="tenantPhone"
+    type="tel"
+    placeholder="+225 07 00 00 00 00"
+    pattern="^\+225[0-9]{10}$"
+    title="Saisis le numéro au format +225 suivi de 10 chiffres."
+    required
+>
 
     <label>E-mail</label>
    <input id="tenantEmail" type="email" autocomplete="off">
@@ -637,8 +644,11 @@ async function verifyOwnerSession(user) {
         return false;
     }
 
-    showAppScreen();
-    return true;
+   showAppScreen();
+
+await loadTenantsFromSupabase();
+
+return true;
 }
 
 
@@ -1071,6 +1081,42 @@ document.getElementById("expenseList").innerHTML=expenses.map(e=>
 document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
 `<p>${p.tenant} – ${money(p.amount)} – ${p.date}</p>`).join("")||"Aucun paiement enregistré.";
 }
+
+   async function loadTenantsFromSupabase() {
+
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        console.error("Session introuvable :", userError);
+        return;
+    }
+
+    const { data: tenants, error } =
+        await supabaseClient
+            .from("tenants")
+            .select("id, full_name, phone, email, user_id, status")
+            .eq("owner_id", userData.user.id)
+            .eq("status", "actif");
+
+    if (error) {
+        console.error("Erreur de chargement des locataires :", error.message);
+        alert("Impossible de charger les locataires : " + error.message);
+        return;
+    }
+
+    const formattedTenants = tenants.map(t => ({
+        id: t.id,
+        name: t.full_name,
+        phone: t.phone,
+        email: t.email,
+        user_id: t.user_id
+    }));
+
+    saveData("tenants", formattedTenants);
+
+    render();
+} 
 
     async function createPendingTenantAccount(tenantId) {
 
