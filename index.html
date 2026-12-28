@@ -1118,6 +1118,7 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
     render();
 } 
 
+ window.loadTenantsFromSupabase = loadTenantsFromSupabase;   
     async function createPendingTenantAccount(tenantId) {
 
     const password = prompt(
