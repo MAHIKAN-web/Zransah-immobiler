@@ -1065,38 +1065,36 @@ saveData("houses",data);e.target.reset();render();alert("Bien enregistré.");
 };
 
 
+
 document.getElementById("tenantForm").onsubmit = async (e) => {
     e.preventDefault();
 
     const button = document.getElementById("saveTenantButton");
     button.disabled = true;
-    button.textContent = "Création du compte en cours...";
+    button.textContent = "Enregistrement du locataire...";
 
     const name = document.getElementById("tenantName").value.trim();
     const phone = document.getElementById("tenantPhone").value.trim();
     const email = document.getElementById("tenantEmail").value.trim();
-   
-const password = document.getElementById("tenantPassword").value;
+    const password = document.getElementById("tenantPassword").value;
 
-// Vérifier le format du numéro ivoirien
-const phoneDigits = phone.replace(/\D/g, "");
+    const phoneDigits = phone.replace(/\D/g, "");
 
-if (!phoneDigits.startsWith("225") || phoneDigits.length !== 13) {
-    alert("Le numéro doit être au format +225 suivi de 10 chiffres.");
-    button.disabled = false;
-    button.textContent = "Enregistrer le locataire et créer son compte";
-    return;
-}
+    if (!phoneDigits.startsWith("225") || phoneDigits.length !== 13) {
+        alert("Le numéro doit être au format +225 suivi de 10 chiffres.");
+        button.disabled = false;
+        button.textContent = "Enregistrer le locataire et créer son compte";
+        return;
+    }
 
-if (password.length < 8) {
-    alert("Le mot de passe provisoire doit contenir au moins 8 caractères.");
-    button.disabled = false;
-    button.textContent = "Enregistrer le locataire et créer son compte";
-    return;
-}
+    if (password.length < 8) {
+        alert("Le mot de passe provisoire doit contenir au moins 8 caractères.");
+        button.disabled = false;
+        button.textContent = "Enregistrer le locataire et créer son compte";
+        return;
+    }
 
-try {
-
+    try {
         // 1. Vérifier la session du propriétaire
         const { data: userData, error: userError } =
             await supabaseClient.auth.getUser();
@@ -1105,7 +1103,7 @@ try {
             throw new Error("Session propriétaire introuvable.");
         }
 
-        // 2. Enregistrer le locataire dans Supabase
+        // 2. Enregistrer le dossier dans Supabase
         const { data: tenant, error: tenantError } =
             await supabaseClient
                 .from("tenants")
@@ -1122,7 +1120,26 @@ try {
             throw new Error("Enregistrement du locataire : " + tenantError.message);
         }
 
-        // 3. Appeler la fonction sécurisée pour créer son compte
+        // 3. Ajouter immédiatement le dossier à la liste locale
+        let tenants = getData("tenants");
+
+        tenants.push({
+            id: tenant.id,
+            name: tenant.full_name,
+            phone: tenant.phone,
+            email: tenant.email,
+            user_id: null
+        });
+
+        saveData("tenants", tenants);
+
+        // 4. Actualiser l'application
+        e.target.reset();
+        render();
+
+        // 5. Essayer de créer le compte
+        button.textContent = "Création du compte en cours...";
+
         const { data: account, error: accountError } =
             await supabaseClient.functions.invoke("create-tenant-account", {
                 body: {
@@ -1132,37 +1149,33 @@ try {
             });
 
         if (accountError || !account || !account.success) {
-            // Le locataire est conservé dans Supabase,
-            // même si la création de son compte échoue.
-            const reason = account?.error ||
+            const reason =
+                account?.error ||
                 accountError?.message ||
                 "Erreur inconnue.";
 
-            throw new Error(
-                "Locataire enregistré, mais création du compte impossible : " + reason
+            alert(
+                "Le dossier du locataire est bien enregistré. " +
+                "La création de son compte reste en attente.\n\n" +
+                "Motif : " + reason
             );
+
+            return;
         }
 
-        // 4. Conserver aussi le locataire dans la liste locale actuelle
-        let tenants = getData("tenants");
+        // 6. Actualiser le statut du compte dans la liste locale
+        tenants = getData("tenants");
 
-        tenants.push({
-            id: tenant.id,
-            name: tenant.full_name,
-            phone: tenant.phone,
-            email: tenant.email,
-            user_id: account.user_id
-        });
+        const savedTenant = tenants.find(t => t.id === tenant.id);
 
-        saveData("tenants", tenants);
+        if (savedTenant) {
+            savedTenant.user_id = account.user_id;
+            saveData("tenants", tenants);
+        }
 
-        // 5. Actualiser l'application
-        e.target.reset();
         render();
 
-        alert(
-            "Locataire enregistré et compte créé avec succès !"
-        );
+        alert("Locataire enregistré et compte créé avec succès !");
 
     } catch (error) {
         alert(error.message || "Une erreur est survenue.");
@@ -1171,7 +1184,6 @@ try {
         button.textContent = "Enregistrer le locataire et créer son compte";
     }
 };
-
 
 document.getElementById("paymentForm").onsubmit=e=>{
 e.preventDefault();
