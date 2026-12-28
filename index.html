@@ -1035,10 +1035,29 @@ document.getElementById("houseList").innerHTML=houses.map((h,i)=>
 `<p><b>${h.name}</b> – ${h.type}<br><small>${h.address||""}</small>
 <button class="delete" onclick="removeItem('houses',${i})">Supprimer</button></p>`).join("")||"Aucun bien enregistré.";
 
-document.getElementById("tenantList").innerHTML=tenants.map((t,i)=>
-`<p><b>${t.name}</b> – ${t.phone}<br>${t.email||""}
-<button class="delete" onclick="removeItem('tenants',${i})">Supprimer</button></p>`).join("")||"Aucun locataire.";
+document.getElementById("tenantList").innerHTML =
+    tenants.map((t, i) => `
+        <p>
+            <b>${t.name}</b> – ${t.phone}<br>
+            ${t.email || ""}
+            <br>
+            <b>Statut du compte :</b>
+            ${t.user_id ? "Compte créé" : "Compte en attente"}
+            <br>
 
+            ${!t.user_id ? `
+                <button onclick="createPendingTenantAccount('${t.id}')">
+                    Créer le compte
+                </button>
+            ` : ""}
+
+            <button class="delete"
+                onclick="removeItem('tenants',${i})">
+                Supprimer
+            </button>
+        </p>
+    `).join("") || "Aucun locataire.";
+    
 document.getElementById("paymentTenant").innerHTML=
 tenants.map(t=>`<option value="${t.name}">${t.name}</option>`).join("");
 
@@ -1050,6 +1069,54 @@ document.getElementById("expenseList").innerHTML=expenses.map(e=>
 
 document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
 `<p>${p.tenant} – ${money(p.amount)} – ${p.date}</p>`).join("")||"Aucun paiement enregistré.";
+}
+
+    async function createPendingTenantAccount(tenantId) {
+
+    const password = prompt(
+        "Saisis le mot de passe provisoire du locataire (8 caractères minimum) :"
+    );
+
+    if (password === null) return;
+
+    if (password.length < 8) {
+        alert("Le mot de passe doit contenir au moins 8 caractères.");
+        return;
+    }
+
+    try {
+        const { data: account, error: accountError } =
+            await supabaseClient.functions.invoke("create-tenant-account", {
+                body: {
+                    tenant_id: tenantId,
+                    password: password
+                }
+            });
+
+        if (accountError || !account || !account.success) {
+            throw new Error(
+                account?.error ||
+                accountError?.message ||
+                "Création du compte impossible."
+            );
+        }
+
+        let tenants = getData("tenants");
+
+        const tenant = tenants.find(t => t.id === tenantId);
+
+        if (tenant) {
+            tenant.user_id = account.user_id;
+            saveData("tenants", tenants);
+        }
+
+        render();
+
+        alert("Le compte du locataire a été créé avec succès.");
+
+    } catch (error) {
+        alert(error.message || "Une erreur est survenue.");
+    }
 }
 
 function removeItem(key,index){
