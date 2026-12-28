@@ -325,13 +325,14 @@ footer{text-align:center;padding:25px;color:#68776e}
     <input id="tenantPhone" type="tel" required>
 
     <label>E-mail</label>
-    <input id="tenantEmail" type="email">
+   <input id="tenantEmail" type="email" autocomplete="off">
 
     <label>Mot de passe provisoire</label>
     <input
         id="tenantPassword"
         type="password"
         minlength="8"
+        autocomplete="new-password"
         required
         placeholder="8 caractères minimum"
     >
