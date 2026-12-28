@@ -895,6 +895,7 @@ document.getElementById("loginMessage").textContent =
 
 });
 
+
 // Changement obligatoire du mot de passe provisoire du locataire
 document.getElementById("tenantPasswordChangeForm")
 .addEventListener("submit", async (e) => {
@@ -924,65 +925,69 @@ document.getElementById("tenantPasswordChangeForm")
 
     message.textContent = "Modification en cours...";
 
-    // 1. Modifier le mot de passe dans Supabase
-    const { data, error } =
-        await supabaseClient.auth.updateUser({
-            password: newPassword
-        });
+    // 1. Appeler la fonction sécurisée côté serveur
+    const { data: result, error } =
+        await supabaseClient.functions.invoke(
+            "change-user-password",
+            {
+                body: {
+                    password: newPassword
+                }
+            }
+        );
 
-    if (error) {
+    if (error || !result || !result.success) {
         message.textContent =
-            "Erreur : " + error.message;
+            "Erreur : " +
+            (result?.error || error?.message || "Modification impossible.");
         return;
     }
 
-    // 2. Récupérer le profil du locataire
-    const user = data.user;
+    // 2. Récupérer l'utilisateur connecté
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
 
-    const { error: profileError } = await supabaseClient
-        .from("profiles")
-        .update({ must_change_password: false })
-        .eq("id", user.id)
-        .eq("role", "locataire");
-
-    if (profileError) {
+    if (userError || !userData.user) {
         message.textContent =
-            "Mot de passe modifié, mais mise à jour du profil impossible : " +
-            profileError.message;
+            "Mot de passe modifié, mais récupération du compte impossible.";
         return;
     }
 
-    // 3. Afficher un message de confirmation
+    const user = userData.user;
+
+    // 3. Vérifier que le profil est bien actualisé
+    const { data: updatedProfile, error: refreshError } =
+        await supabaseClient
+            .from("profiles")
+            .select("id, role, owner_id, must_change_password, full_name")
+            .eq("id", user.id)
+            .single();
+
+    if (
+        refreshError ||
+        !updatedProfile ||
+        updatedProfile.must_change_password !== false ||
+        updatedProfile.role !== "locataire"
+    ) {
+        message.textContent =
+            "Mot de passe modifié, mais vérification du profil impossible.";
+        return;
+    }
+
+    // 4. Conserver le profil actualisé
+    window.currentTenantProfile = updatedProfile;
+
     message.textContent =
         "Mot de passe modifié avec succès !";
 
     document.getElementById("tenantPasswordChangeForm").reset();
 
-   // Actualiser le profil du locataire
-const { data: updatedProfile, error: refreshError } =
-    await supabaseClient
-        .from("profiles")
-        .select("id, role, owner_id, must_change_password, full_name")
-        .eq("id", user.id)
-        .single();
+    // 5. Ouvrir l'espace personnel du locataire
+    document.getElementById("tenantPasswordChangeScreen").hidden = true;
+    document.getElementById("tenantPortalScreen").hidden = false;
 
-if (
-    refreshError ||
-    !updatedProfile ||
-    updatedProfile.must_change_password !== false ||
-    updatedProfile.role !== "locataire"
-) {
-    message.textContent =
-        "Mot de passe modifié, mais vérification du profil impossible.";
-    return;
-}
-
-window.currentTenantProfile = updatedProfile;
-
-// Ouvrir l'espace personnel
-document.getElementById("tenantPasswordChangeScreen").hidden = true;
-document.getElementById("tenantPortalScreen").hidden = false;
 });
+
 
     // Déconnexion du locataire
 document.getElementById("tenantLogoutButton")
