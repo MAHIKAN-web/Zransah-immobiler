@@ -830,6 +830,7 @@ async function checkExistingSession() {
 // Lancer la vérification au chargement de la page
 checkExistingSession();
 
+
 // Enregistrement du nouveau mot de passe
 document.getElementById("resetPasswordForm").addEventListener("submit", async (e) => {
 
@@ -851,47 +852,48 @@ document.getElementById("resetPasswordForm").addEventListener("submit", async (e
 
     message.textContent = "Enregistrement en cours...";
 
-    const { data, error } = await supabaseClient.auth.updateUser({
-        password: newPassword
-    });
+    // 1. Appeler la fonction sécurisée côté serveur
+    const { data: result, error } =
+        await supabaseClient.functions.invoke(
+            "change-user-password",
+            {
+                body: {
+                    password: newPassword
+                }
+            }
+        );
 
-    if (error) {
-        message.textContent = "Erreur : " + error.message;
+    if (error || !result || !result.success) {
+        message.textContent =
+            "Erreur : " +
+            (result?.error || error?.message || "Modification impossible.");
         return;
     }
 
-    const user = data.user;
+    message.textContent = "Mot de passe enregistré. Fermeture de la session...";
 
-    const { error: profileError } = await supabaseClient
-        .from("profiles")
-        .update({ must_change_password: false })
-        .eq("id", user.id);
+    // 2. Fermer la session de récupération
+    const { error: logoutError } =
+        await supabaseClient.auth.signOut();
 
-    if (profileError) {
-        message.textContent = "Mot de passe modifié, mais erreur de mise à jour du profil : " + profileError.message;
+    if (logoutError) {
+        message.textContent =
+            "Mot de passe modifié, mais déconnexion impossible : " +
+            logoutError.message;
         return;
     }
 
-  message.textContent = "Mot de passe enregistré. Fermeture de la session...";
+    // 3. Réinitialiser le formulaire
+    message.textContent = "Mot de passe modifié avec succès !";
 
-// Fermer la session de récupération
-const { error: logoutError } = await supabaseClient.auth.signOut();
+    document.getElementById("resetPasswordForm").reset();
 
-if (logoutError) {
-    message.textContent += " Déconnexion impossible : " + logoutError.message;
-    return;
-}
+    // 4. Revenir à l'écran de connexion
+    document.getElementById("resetPasswordScreen").hidden = true;
+    document.getElementById("loginScreen").hidden = false;
 
-message.textContent = "Mot de passe modifié avec succès !";
-
-document.getElementById("resetPasswordForm").reset();
-
-// Revenir à l'écran de connexion
-document.getElementById("resetPasswordScreen").hidden = true;
-document.getElementById("loginScreen").hidden = false;
-
-document.getElementById("loginMessage").textContent =
-    "Ton mot de passe a été modifié. Tu peux te connecter.";
+    document.getElementById("loginMessage").textContent =
+        "Ton mot de passe a été modifié. Tu peux te connecter.";
 
 });
 
