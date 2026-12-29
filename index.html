@@ -1151,6 +1151,34 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
 
     return tenants;
 }   
+
+    async function showArchivedTenants() {
+
+    const tenants = await loadArchivedTenantsFromSupabase();
+
+    if (!tenants) return;
+
+    const list = tenants.map(t => `
+        <div class="panel">
+            <b>${t.full_name}</b><br>
+            Téléphone : ${t.phone}<br>
+            E-mail : ${t.email || "Non renseigné"}<br>
+            Date d'archivage : ${
+                t.archived_at
+                    ? new Date(t.archived_at).toLocaleDateString("fr-FR")
+                    : "Non renseignée"
+            }
+            <br>
+            <button type="button"
+                onclick="reactivateTenant('${t.id}')">
+                Réactiver
+            </button>
+        </div>
+    `).join("");
+
+    document.getElementById("tenantList").innerHTML =
+        list || "Aucun locataire archivé.";
+}
     
  window.loadTenantsFromSupabase = loadTenantsFromSupabase;   
     async function createPendingTenantAccount(tenantId) {
