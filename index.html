@@ -1257,6 +1257,14 @@ async function archiveTenant(tenantId) {
     }
 
     try {
+
+       const { data: userData, error: userError } =
+       await supabaseClient.auth.getUser();
+
+        if (userError || !userData.user) {
+    throw new Error("Session propriétaire introuvable.");
+}
+        
         // 1. Vérifier les contrats actifs
         const { data: activeLeases, error: leaseError } =
             await supabaseClient
@@ -1280,7 +1288,8 @@ async function archiveTenant(tenantId) {
         const { error } = await supabaseClient
             .from("tenants")
             .update({ status: "archive" })
-            .eq("id", tenantId);
+           .eq("id", tenantId)
+           .eq("owner_id", userData.user.id);
 
         if (error) {
             throw new Error(error.message);
