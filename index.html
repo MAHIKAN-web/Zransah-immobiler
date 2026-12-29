@@ -1149,16 +1149,7 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
             );
         }
 
-        let tenants = getData("tenants");
-
-        const tenant = tenants.find(t => t.id === tenantId);
-
-        if (tenant) {
-            tenant.user_id = account.user_id;
-            saveData("tenants", tenants);
-        }
-
-        render();
+       await loadTenantsFromSupabase();
 
         alert("Le compte du locataire a été créé avec succès.");
 
