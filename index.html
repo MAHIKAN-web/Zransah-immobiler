@@ -1266,17 +1266,8 @@ await loadTenantsFromSupabase();
             return;
         }
 
-        // 6. Actualiser le statut du compte dans la liste locale
-        tenants = getData("tenants");
-
-        const savedTenant = tenants.find(t => t.id === tenant.id);
-
-        if (savedTenant) {
-            savedTenant.user_id = account.user_id;
-            saveData("tenants", tenants);
-        }
-
-        render();
+        // 6. Recharger les données actualisées depuis Supabase
+            await loadTenantsFromSupabase();
 
         alert("Locataire enregistré et compte créé avec succès !");
 
