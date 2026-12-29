@@ -1179,6 +1179,33 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
     document.getElementById("tenantList").innerHTML =
         list || "Aucun locataire archivé.";
 }
+
+   async function reactivateTenant(tenantId) {
+
+    if (!confirm("Veux-tu vraiment réactiver ce locataire ?")) {
+        return;
+    }
+
+    try {
+        const { error } = await supabaseClient
+            .from("tenants")
+            .update({ status: "actif" })
+            .eq("id", tenantId);
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        await loadTenantsFromSupabase();
+
+        alert("Locataire réactivé avec succès.");
+
+        render();
+
+    } catch (error) {
+        alert("Erreur lors de la réactivation : " + error.message);
+    }
+} 
     
  window.loadTenantsFromSupabase = loadTenantsFromSupabase;   
     async function createPendingTenantAccount(tenantId) {
