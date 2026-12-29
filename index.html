@@ -606,6 +606,13 @@ function showLoginScreen() {
     document.querySelector("nav").hidden = true;
     document.querySelector("main").hidden = true;
     document.querySelector("footer").hidden = true;
+
+        // Vider les identifiants après la déconnexion
+    document.getElementById("loginEmail").value = "";
+    document.getElementById("loginPassword").value = "";
+
+    // Effacer les éventuels anciens messages
+    document.getElementById("loginMessage").textContent = "";
     
 }
 
