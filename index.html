@@ -249,11 +249,21 @@ footer{text-align:center;padding:25px;color:#68776e}
 
     
 <header hidden>
-<h1>ZRANSAH IMMOBILIER</h1>
-<p>Votre patrimoine, notre priorité</p>
-<p id="owner">Espace propriétaire</p>
-</header>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+            <h1>ZRANSAH IMMOBILIER</h1>
+            <p>Votre patrimoine, notre priorité</p>
+            <p id="owner">Espace propriétaire</p>
+        </div>
 
+        <button
+            type="button"
+            id="ownerLogoutButton"
+            style="background:#ffffff;color:#123c32;border:0;padding:11px 17px;border-radius:7px;cursor:pointer;font-weight:bold;">
+            Déconnexion
+        </button>
+    </div>
+</header>
 <nav hidden>
 <button class="active" onclick="show('dashboard',this)">Tableau de bord</button>
 <button onclick="show('houses',this)">Mes maisons</button>
