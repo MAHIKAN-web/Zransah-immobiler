@@ -343,6 +343,7 @@ footer{text-align:center;padding:25px;color:#68776e}
 <button class="active" onclick="show('dashboard',this)">Tableau de bord</button>
 <button onclick="show('houses',this)">Mes maisons</button>
 <button onclick="show('tenants',this)">Locataires</button>
+ <button onclick="show('leases',this)">Contrats de bail</button>
 <button onclick="show('payments',this)">Loyers</button>
 <button onclick="show('expenses',this)">Dépenses</button>
 <button onclick="show('reports',this)">Rapports</button>
@@ -445,6 +446,68 @@ footer{text-align:center;padding:25px;color:#68776e}
 <h3>Liste des locataires</h3>
 <div id="tenantList"></div>
 </div>
+</section>
+
+    <section id="leases" class="section">
+
+    <h2>Gestion des contrats de bail</h2>
+
+    <div class="panel">
+        <h3>Enregistrer un nouveau contrat</h3>
+
+        <p>Cette rubrique permettra d'associer un locataire à un logement et de définir les conditions de location.</p>
+
+        <div id="leaseFormContainer">
+           
+<form id="leaseForm">
+
+    <label>Locataire</label>
+    <select id="leaseTenant" required>
+        <option value="">Choisir un locataire</option>
+    </select>
+
+    <label>Logement</label>
+    <select id="leaseUnit" required>
+        <option value="">Choisir un logement</option>
+    </select>
+
+    <label>Date de début du contrat</label>
+    <input type="date" id="leaseStartDate" required>
+
+    <label>Date de fin du contrat (facultative)</label>
+    <input type="date" id="leaseEndDate">
+
+    <label>Loyer mensuel (FCFA)</label>
+    <input type="number" id="leaseMonthlyRent"
+        min="1" step="1" required>
+
+    <label>Caution (FCFA)</label>
+    <input type="number" id="leaseDeposit"
+        min="0" step="1" value="0">
+
+    <label>Jour d'échéance du loyer</label>
+    <input type="number" id="leaseDueDay"
+        min="1" max="28" value="10" required>
+
+    <button type="submit" class="action">
+        Enregistrer le contrat
+    </button>
+
+    <p id="leaseMessage"></p>
+
+</form>
+
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3>Liste des contrats</h3>
+
+        <div id="leaseList">
+            Aucun contrat enregistré.
+        </div>
+    </div>
+
 </section>
 
 <section id="payments" class="section">
