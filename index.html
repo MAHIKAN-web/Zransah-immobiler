@@ -1616,13 +1616,41 @@ if(confirm("Confirmer la suppression ?")){
 let data=getData(key);data.splice(index,1);saveData(key,data);render();
 }}
 
-document.getElementById("houseForm").onsubmit=e=>{
-e.preventDefault();
-let data=getData("houses");
-data.push({name:houseName.value,type:houseType.value,address:houseAddress.value,description:houseDescription.value});
-saveData("houses",data);e.target.reset();render();alert("Bien enregistré.");
-};
+document.getElementById("houseForm").onsubmit = async (e) => {
+    e.preventDefault();
 
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        alert("Session introuvable. Reconnecte-toi.");
+        return;
+    }
+
+    const property = {
+        owner_id: userData.user.id,
+        name: document.getElementById("houseName").value.trim(),
+        property_type: document.getElementById("houseType").value,
+        address: document.getElementById("houseAddress").value.trim(),
+        description: document.getElementById("houseDescription").value.trim()
+    };
+
+    const { error } = await supabaseClient
+        .from("properties")
+        .insert(property);
+
+    if (error) {
+        console.error("Erreur d'enregistrement :", error.message);
+        alert("Impossible d'enregistrer le bien : " + error.message);
+        return;
+    }
+
+    e.target.reset();
+
+    await loadPropertiesFromSupabase();
+
+    alert("Bien immobilier enregistré avec succès.");
+};
 
 
 document.getElementById("tenantForm").onsubmit = async (e) => {
