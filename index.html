@@ -1235,22 +1235,10 @@ document.getElementById("tenantForm").onsubmit = async (e) => {
             throw new Error("Enregistrement du locataire : " + tenantError.message);
         }
 
-        // 3. Ajouter immédiatement le dossier à la liste locale
-        let tenants = getData("tenants");
+        // 3. Recharger la liste directement depuis Supabase
+e.target.reset();
 
-        tenants.push({
-            id: tenant.id,
-            name: tenant.full_name,
-            phone: tenant.phone,
-            email: tenant.email,
-            user_id: null
-        });
-
-        saveData("tenants", tenants);
-
-        // 4. Actualiser l'application
-        e.target.reset();
-        render();
+await loadTenantsFromSupabase();
 
         // 5. Essayer de créer le compte
         button.textContent = "Création du compte en cours...";
