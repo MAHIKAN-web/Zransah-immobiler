@@ -820,9 +820,14 @@ async function verifyOwnerSession(user) {
         return false;
     }
 
-   showAppScreen();
+ showAppScreen();
 
+// Charger les données de l'espace propriétaire
 await loadTenantsFromSupabase();
+
+// Préparer les listes du formulaire de bail
+await loadLeaseTenants();
+await loadLeaseUnits();
 
 return true;
 }
