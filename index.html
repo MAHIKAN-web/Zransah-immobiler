@@ -606,9 +606,23 @@ function showLoginScreen() {
     document.querySelector("nav").hidden = true;
     document.querySelector("main").hidden = true;
     document.querySelector("footer").hidden = true;
-
+    
 }
 
+    document.getElementById("ownerLogoutButton").addEventListener("click", async () => {
+
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        alert("Erreur lors de la déconnexion : " + error.message);
+        return;
+    }
+
+    showLoginScreen();
+
+    alert("Déconnexion effectuée avec succès.");
+
+});
 
 // Afficher l'application après vérification du propriétaire
 function showAppScreen() {
