@@ -1193,6 +1193,41 @@ document.getElementById("tenantLogoutButton")
     showLoginScreen();
 
 });
+
+    // Charger les locataires actifs dans le formulaire de bail
+async function loadLeaseTenants() {
+
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        console.error("Session introuvable :", userError);
+        return;
+    }
+
+    const { data: tenants, error } = await supabaseClient
+        .from("tenants")
+        .select("id, full_name")
+        .eq("owner_id", userData.user.id)
+        .eq("status", "actif")
+        .order("full_name");
+
+    if (error) {
+        console.error("Erreur de chargement des locataires :", error.message);
+        return;
+    }
+
+    const select = document.getElementById("leaseTenant");
+
+    select.innerHTML = '<option value="">Choisir un locataire</option>';
+
+    tenants.forEach(tenant => {
+        const option = document.createElement("option");
+        option.value = tenant.id;
+        option.textContent = tenant.full_name;
+        select.appendChild(option);
+    });
+}
   
 const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
 const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
