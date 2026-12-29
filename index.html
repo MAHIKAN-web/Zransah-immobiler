@@ -191,13 +191,19 @@ footer{text-align:center;padding:25px;color:#68776e}
 </section>
 
     
+
+
 <section id="tenantPortalScreen" hidden>
 
     <h2>Mon espace locataire</h2>
 
     <p>Bienvenue dans ton espace personnel ZRANSAH IMMOBILIER.</p>
 
-    <div class="dashboard-grid">
+    <div class="tenant-dashboard-grid"
+         style="display:grid;
+                grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+                gap:16px;
+                margin:20px 0;">
 
         <div class="card">
             <h3>Mon contrat de bail</h3>
@@ -241,9 +247,11 @@ footer{text-align:center;padding:25px;color:#68776e}
 
     </div>
 
-    <button type="button" class="action" id="tenantLogoutButton">
-        Déconnexion
-    </button>
+    <div style="display:flex;justify-content:flex-end;margin-top:20px;">
+        <button type="button" class="action" id="tenantLogoutButton">
+            Déconnexion
+        </button>
+    </div>
 
 </section>
 
