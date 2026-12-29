@@ -1228,7 +1228,48 @@ async function loadLeaseTenants() {
         select.appendChild(option);
     });
 }
-  
+
+// Charger les logements disponibles dans le formulaire de bail
+async function loadLeaseUnits() {
+
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        console.error("Session introuvable :", userError);
+        return;
+    }
+
+    const { data: units, error } = await supabaseClient
+        .from("units")
+        .select("id, name, monthly_rent, deposit, status")
+        .eq("owner_id", userData.user.id)
+        .eq("status", "vacant")
+        .order("name");
+
+    if (error) {
+        console.error("Erreur de chargement des logements :", error.message);
+        return;
+    }
+
+    const select = document.getElementById("leaseUnit");
+
+    select.innerHTML = '<option value="">Choisir un logement</option>';
+
+    units.forEach(unit => {
+        const option = document.createElement("option");
+
+        option.value = unit.id;
+        option.textContent = unit.name + " - " +
+            Number(unit.monthly_rent).toLocaleString("fr-FR") + " FCFA";
+
+        option.dataset.rent = unit.monthly_rent;
+        option.dataset.deposit = unit.deposit;
+
+        select.appendChild(option);
+    });
+}
+    
 const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
 const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
 const money=n=>Number(n).toLocaleString("fr-FR")+" FCFA";
