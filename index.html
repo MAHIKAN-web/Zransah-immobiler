@@ -1206,8 +1206,11 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
         alert("Erreur lors de la réactivation : " + error.message);
     }
 } 
+
+      window.showArchivedTenants = showArchivedTenants;
+      window.reactivateTenant = reactivateTenant;
+      window.loadTenantsFromSupabase = loadTenantsFromSupabase;  
     
- window.loadTenantsFromSupabase = loadTenantsFromSupabase;   
     async function createPendingTenantAccount(tenantId) {
 
     const password = prompt(
