@@ -1118,6 +1118,33 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
     render();
 } 
 
+ async function loadArchivedTenantsFromSupabase() {
+
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        console.error("Session introuvable :", userError);
+        return;
+    }
+
+    const { data: tenants, error } =
+        await supabaseClient
+            .from("tenants")
+            .select("id, full_name, phone, email, user_id, status, archived_at")
+            .eq("owner_id", userData.user.id)
+            .eq("status", "archive")
+            .order("archived_at", { ascending: false });
+
+    if (error) {
+        console.error("Erreur de chargement des archives :", error.message);
+        alert("Impossible de charger les archives : " + error.message);
+        return;
+    }
+
+    return tenants;
+}   
+    
  window.loadTenantsFromSupabase = loadTenantsFromSupabase;   
     async function createPendingTenantAccount(tenantId) {
 
