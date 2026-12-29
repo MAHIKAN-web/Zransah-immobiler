@@ -1062,9 +1062,9 @@ document.getElementById("tenantList").innerHTML =
                 </button>
             ` : ""}
 
-            <button class="delete"
-                onclick="removeItem('tenants',${i})">
-                Supprimer
+           <button class="delete"
+             onclick="archiveTenant('${t.id}')">
+             Archiver
             </button>
         </p>
     `).join("") || "Aucun locataire.";
@@ -1157,7 +1157,32 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
         alert(error.message || "Une erreur est survenue.");
     }
 }
+    
+async function archiveTenant(tenantId) {
 
+    if (!confirm("Veux-tu vraiment archiver ce locataire ?")) {
+        return;
+    }
+
+    try {
+        const { error } = await supabaseClient
+            .from("tenants")
+            .update({ status: "archive" })
+            .eq("id", tenantId);
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        await loadTenantsFromSupabase();
+
+        alert("Locataire archivé avec succès.");
+
+    } catch (error) {
+        alert("Erreur lors de l'archivage : " + error.message);
+    }
+}
+    
 function removeItem(key,index){
 if(confirm("Confirmer la suppression ?")){
 let data=getData(key);data.splice(index,1);saveData(key,data);render();
