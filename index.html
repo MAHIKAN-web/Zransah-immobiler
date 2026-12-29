@@ -1269,6 +1269,25 @@ async function loadLeaseUnits() {
         select.appendChild(option);
     });
 }
+
+// Remplir automatiquement le loyer et la caution
+document.getElementById("leaseUnit")
+.addEventListener("change", function () {
+
+    const selectedOption = this.options[this.selectedIndex];
+
+    if (!selectedOption.value) {
+        document.getElementById("leaseMonthlyRent").value = "";
+        document.getElementById("leaseDeposit").value = "0";
+        return;
+    }
+
+    document.getElementById("leaseMonthlyRent").value =
+        selectedOption.dataset.rent;
+
+    document.getElementById("leaseDeposit").value =
+        selectedOption.dataset.deposit;
+});
     
 const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
 const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
