@@ -1165,6 +1165,26 @@ async function archiveTenant(tenantId) {
     }
 
     try {
+        // 1. Vérifier les contrats actifs
+        const { data: activeLeases, error: leaseError } =
+            await supabaseClient
+                .from("leases")
+                .select("id")
+                .eq("tenant_id", tenantId)
+                .eq("status", "active");
+
+        if (leaseError) {
+            throw new Error(leaseError.message);
+        }
+
+        if (activeLeases.length > 0) {
+            alert(
+                "Archivage impossible : ce locataire possède encore un contrat actif."
+            );
+            return;
+        }
+
+        // 2. Archiver le locataire dans Supabase
         const { error } = await supabaseClient
             .from("tenants")
             .update({ status: "archive" })
@@ -1174,6 +1194,7 @@ async function archiveTenant(tenantId) {
             throw new Error(error.message);
         }
 
+        // 3. Actualiser la liste
         await loadTenantsFromSupabase();
 
         alert("Locataire archivé avec succès.");
