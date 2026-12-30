@@ -1580,15 +1580,30 @@ async function openProperty(propertyId) {
         <p><b>Description :</b> ${property.description || ""}</p>
     `;
 
-    document.getElementById("unitList").innerHTML =
-        units.map(unit => `
-            <div class="panel">
-                <b>${unit.name}</b>
-                <p>Mode : ${unit.rental_mode || "mensuel"}</p>
-                <p>Loyer mensuel : ${money(unit.monthly_rent || 0)}</p>
-                <p>Statut : ${unit.status}</p>
-            </div>
-        `).join("") || "Aucune unité enregistrée.";
+  
+document.getElementById("unitList").innerHTML =
+    units.map(unit => `
+        <div class="panel">
+            <h4>${unit.name}</h4>
+            <p>Mode : ${unit.rental_mode || "mensuel"}</p>
+            <p>Tarif : ${
+                unit.rental_mode === "journalier"
+                    ? money(unit.daily_rent || 0) + " / jour"
+                    : unit.rental_mode === "horaire"
+                    ? money(unit.hourly_rent || 0) + " / heure"
+                    : money(unit.monthly_rent || 0) + " / mois"
+            }</p>
+            <p>Statut : ${unit.status}</p>
+
+            <button type="button" class="action"
+                onclick="showUnitDetails('${unit.id}')">
+                Voir les détails
+            </button>
+        </div>
+    `).join("") || "Aucune unité enregistrée.";
+    
+document.getElementById("unitDetailsPanel").hidden = true;
+
 
     document.getElementById("propertyDetailsPanel").hidden = false;
 }
