@@ -1414,7 +1414,45 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
 
 window.loadPropertiesFromSupabase = loadPropertiesFromSupabase;
 
-   async function loadTenantsFromSupabase() {
+ 
+async function loadPropertiesFromSupabase() {
+
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        console.error("Session introuvable :", userError);
+        return;
+    }
+
+    const { data: properties, error } =
+        await supabaseClient
+            .from("properties")
+            .select("id, name, property_type, address, description")
+            .eq("owner_id", userData.user.id)
+            .order("name");
+
+    if (error) {
+        console.error("Erreur de chargement des propriétés :", error.message);
+        alert("Impossible de charger les propriétés : " + error.message);
+        return;
+    }
+
+    const formattedProperties = properties.map(p => ({
+        id: p.id,
+        name: p.name,
+        type: p.property_type,
+        address: p.address,
+        description: p.description
+    }));
+
+    saveData("houses", formattedProperties);
+
+    render();
+}
+
+    
+    async function loadTenantsFromSupabase() {
 
     const { data: userData, error: userError } =
         await supabaseClient.auth.getUser();
