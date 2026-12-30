@@ -1595,6 +1595,92 @@ async function openProperty(propertyId) {
 
 window.openProperty = openProperty;
 
+    
+// Afficher la fiche détaillée d'une unité
+async function showUnitDetails(unitId) {
+
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        alert("Session introuvable. Reconnecte-toi.");
+        return;
+    }
+
+    const { data: unit, error } = await supabaseClient
+        .from("units")
+        .select("*")
+        .eq("id", unitId)
+        .eq("owner_id", userData.user.id)
+        .eq("property_id", window.currentPropertyId)
+        .single();
+
+    if (error || !unit) {
+        console.error("Erreur de chargement des détails :", error);
+        alert("Impossible de charger les détails de cette unité.");
+        return;
+    }
+
+    const rentLabel = {
+        mensuel: "Tarif mensuel",
+        journalier: "Tarif journalier",
+        horaire: "Tarif horaire"
+    };
+
+    const rentValue = {
+        mensuel: unit.monthly_rent,
+        journalier: unit.daily_rent,
+        horaire: unit.hourly_rent
+    };
+
+    const details = [
+        ["Référence", unit.name],
+        ["Catégorie", unit.category],
+        ["Type détaillé", unit.unit_type],
+        ["Description", unit.description],
+        ["Superficie", unit.area !== null ? unit.area + " m²" : null],
+        ["Étage", unit.floor_number],
+        ["Nombre de pièces", unit.rooms],
+        ["Chambres", unit.bedrooms],
+        ["Salons", unit.living_rooms],
+        ["Bureaux", unit.offices],
+        ["Cuisines", unit.kitchens],
+        ["Toilettes", unit.toilets],
+        ["Douches", unit.showers],
+        ["Salles de bain", unit.bathrooms],
+        ["Débarras", unit.storage_rooms],
+        ["Balcons", unit.balconies],
+        ["Places de stationnement", unit.parking_spaces],
+        ["Capacité d'accueil", unit.capacity],
+        ["Mode de location", unit.rental_mode],
+        [rentLabel[unit.rental_mode] || "Tarif", money(rentValue[unit.rental_mode] || 0)],
+        ["Caution", money(unit.deposit || 0)],
+        ["Autres frais", money(unit.other_fees || 0)],
+        ["Statut", unit.status]
+    ];
+
+    document.getElementById("unitDetailsContent").innerHTML =
+        details.map(([label, value]) => `
+            <p><strong>${label} :</strong> ${
+                value !== null && value !== undefined && value !== ""
+                    ? value
+                    : "Non renseigné"
+            }</p>
+        `).join("");
+
+    document.getElementById("unitDetailsPanel").hidden = false;
+}
+
+// Rendre la fonction accessible depuis les boutons HTML
+window.showUnitDetails = showUnitDetails;
+
+// Fermer la fiche détaillée
+document.getElementById("closeUnitDetailsButton")
+    .addEventListener("click", () => {
+        document.getElementById("unitDetailsPanel").hidden = true;
+    });
+
+
     async function loadTenantsFromSupabase() {
 
     const { data: userData, error: userError } =
