@@ -1418,6 +1418,67 @@ async function loadPropertiesFromSupabase() {
 }
 
     
+async function openProperty(propertyId) {
+
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        alert("Session introuvable. Reconnecte-toi.");
+        return;
+    }
+
+    const { data: property, error } = await supabaseClient
+        .from("properties")
+        .select("id, name, property_type, address, description")
+        .eq("id", propertyId)
+        .eq("owner_id", userData.user.id)
+        .single();
+
+    if (error || !property) {
+        console.error("Erreur d'ouverture :", error);
+        alert("Impossible d'ouvrir cette propriété.");
+        return;
+    }
+
+    const { data: units, error: unitsError } =
+        await supabaseClient
+            .from("units")
+            .select("*")
+            .eq("property_id", propertyId)
+            .eq("owner_id", userData.user.id)
+            .order("name");
+
+    if (unitsError) {
+        console.error("Erreur de chargement des unités :", unitsError);
+        alert("Impossible de charger les unités.");
+        return;
+    }
+
+    document.getElementById("propertyDetailsTitle").textContent =
+        property.name;
+
+    document.getElementById("propertyDetailsContent").innerHTML = `
+        <p><b>Type :</b> ${property.property_type}</p>
+        <p><b>Adresse :</b> ${property.address || ""}</p>
+        <p><b>Description :</b> ${property.description || ""}</p>
+    `;
+
+    document.getElementById("unitList").innerHTML =
+        units.map(unit => `
+            <div class="panel">
+                <b>${unit.name}</b>
+                <p>Mode : ${unit.rental_mode || "mensuel"}</p>
+                <p>Loyer mensuel : ${money(unit.monthly_rent || 0)}</p>
+                <p>Statut : ${unit.status}</p>
+            </div>
+        `).join("") || "Aucune unité enregistrée.";
+
+    document.getElementById("propertyDetailsPanel").hidden = false;
+}
+
+window.openProperty = openProperty;
+
     async function loadTenantsFromSupabase() {
 
     const { data: userData, error: userError } =
