@@ -371,32 +371,65 @@ footer{text-align:center;padding:25px;color:#68776e}
 </div>
 </section>
 
+
 <section id="houses" class="section">
-<h2>Mes biens immobiliers</h2>
-<div class="panel">
-<h3>Ajouter un bien</h3>
-<form id="houseForm">
-<label>Nom du bien</label>
-<input id="houseName" placeholder="Ex : Maison familiale" required>
-<label>Type de bien</label>
-<select id="houseType">
-<option>Maison individuelle</option>
-<option>Immeuble</option>
-<option>Appartement</option>
-<option>Chambres à louer</option>
-<option>Terrain</option>
-</select>
-<label>Adresse</label>
-<input id="houseAddress" placeholder="Adresse du bien">
-<label>Description</label>
-<input id="houseDescription" placeholder="Informations complémentaires">
-<button class="action">Enregistrer le bien</button>
-</form>
-</div>
-<div class="panel">
-<h3>Liste des biens</h3>
-<div id="houseList"></div>
-</div>
+
+    <h2>Mes biens immobiliers</h2>
+
+    <div class="panel">
+        <h3>Ajouter un bien</h3>
+
+        <form id="houseForm">
+
+            <label>Nom du bien</label>
+            <input id="houseName"
+                   placeholder="Ex : Maison familiale"
+                   required>
+
+            <label>Type de bien</label>
+            <select id="houseType">
+                <option>Maison individuelle</option>
+                <option>Immeuble</option>
+                <option>Appartement</option>
+                <option>Chambres à louer</option>
+                <option>Terrain</option>
+            </select>
+
+            <label>Adresse</label>
+            <input id="houseAddress"
+                   placeholder="Adresse du bien">
+
+            <label>Description</label>
+            <input id="houseDescription"
+                   placeholder="Informations complémentaires">
+
+            <button class="action" type="submit">
+                Enregistrer le bien
+            </button>
+
+        </form>
+    </div>
+
+    <div class="panel">
+        <h3>Liste des biens</h3>
+        <div id="houseList"></div>
+    </div>
+
+    <div class="panel" id="propertyDetailsPanel" hidden>
+        <h3 id="propertyDetailsTitle">Détail de la propriété</h3>
+
+        <div id="propertyDetailsContent"></div>
+
+        <h3>Unités de cette propriété</h3>
+
+        <div id="unitList"></div>
+
+        <button type="button" class="action"
+                id="addUnitButton">
+            Ajouter une unité
+        </button>
+    </div>
+
 </section>
 
 <section id="tenants" class="section">
