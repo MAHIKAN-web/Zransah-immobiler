@@ -1378,40 +1378,6 @@ document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
 `<p>${p.tenant} – ${money(p.amount)} – ${p.date}</p>`).join("")||"Aucun paiement enregistré.";
 }
 
-    async function loadPropertiesFromSupabase() {
-
-    const { data: userData, error: userError } =
-        await supabaseClient.auth.getUser();
-
-    if (userError || !userData.user) {
-        console.error("Session introuvable :", userError);
-        return;
-    }
-
-    const { data: properties, error } = await supabaseClient
-        .from("properties")
-        .select("id, name, property_type, address, description")
-        .eq("owner_id", userData.user.id)
-        .order("created_at", { ascending: true });
-
-    if (error) {
-        console.error("Erreur de chargement des biens :", error.message);
-        alert("Impossible de charger les biens : " + error.message);
-        return;
-    }
-
-    const houses = properties.map(p => ({
-        id: p.id,
-        name: p.name,
-        type: p.property_type,
-        address: p.address,
-        description: p.description
-    }));
-
-    saveData("houses", houses);
-    render();
-}
-
 window.loadPropertiesFromSupabase = loadPropertiesFromSupabase;
 
  
