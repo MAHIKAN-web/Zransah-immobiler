@@ -1936,11 +1936,10 @@ render();
   document.getElementById("addUnitButton").addEventListener("click", () => {
     document.getElementById("unitFormPanel").hidden = false;
 });
-
 document.getElementById("cancelUnitButton").addEventListener("click", () => {
-    document.getElementById("unitFormPanel").hidden = true;
     document.getElementById("unitForm").reset();
-});  
+    document.getElementById("unitFormPanel").hidden = true;
+});
 </script>
 </body>
 </html>
