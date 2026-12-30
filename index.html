@@ -1619,6 +1619,8 @@ window.openProperty = openProperty;
 // Afficher la fiche détaillée d'une unité
 async function showUnitDetails(unitId) {
 
+    window.currentUnitId = unitId;
+
     const { data: userData, error: userError } =
         await supabaseClient.auth.getUser();
 
