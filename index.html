@@ -1507,6 +1507,8 @@ async function loadPropertiesFromSupabase() {
     
 async function openProperty(propertyId) {
 
+        window.currentPropertyId = propertyId;
+
     const { data: userData, error: userError } =
         await supabaseClient.auth.getUser();
 
