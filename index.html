@@ -1933,6 +1933,14 @@ profilePhone.value=profile.phone||"";
 profileEmail.value=profile.email||"";
 document.getElementById("owner").textContent=profile.name||"Espace propriétaire";
 render();
+  document.getElementById("addUnitButton").addEventListener("click", () => {
+    document.getElementById("unitFormPanel").hidden = false;
+});
+
+document.getElementById("cancelUnitButton").addEventListener("click", () => {
+    document.getElementById("unitFormPanel").hidden = true;
+    document.getElementById("unitForm").reset();
+});  
 </script>
 </body>
 </html>
