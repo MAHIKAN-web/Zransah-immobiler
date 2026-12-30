@@ -1717,6 +1717,83 @@ document.getElementById("unitDetailsContent").innerHTML =
 // Rendre la fonction accessible depuis les boutons HTML
 window.showUnitDetails = showUnitDetails;
 
+    
+// Préparer le formulaire pour modifier une unité
+document.getElementById("editUnitButton")
+    .addEventListener("click", async () => {
+
+        if (!window.currentUnitId) {
+            alert("Aucune unité sélectionnée.");
+            return;
+        }
+
+        const { data: userData, error: userError } =
+            await supabaseClient.auth.getUser();
+
+        if (userError || !userData.user) {
+            alert("Session introuvable. Reconnecte-toi.");
+            return;
+        }
+
+        const { data: unit, error } = await supabaseClient
+            .from("units")
+            .select("*")
+            .eq("id", window.currentUnitId)
+            .eq("owner_id", userData.user.id)
+            .eq("property_id", window.currentPropertyId)
+            .single();
+
+        if (error || !unit) {
+            console.error("Erreur de récupération :", error);
+            alert("Impossible de récupérer cette unité.");
+            return;
+        }
+
+        // Remplir le formulaire avec les informations existantes
+        const fields = {
+            unitName: unit.name,
+            unitCategory: unit.category,
+            unitType: unit.unit_type,
+            unitDescription: unit.description,
+            unitArea: unit.area,
+            unitFloor: unit.floor_number,
+            unitRooms: unit.rooms,
+            unitBedrooms: unit.bedrooms,
+            unitLivingRooms: unit.living_rooms,
+            unitOffices: unit.offices,
+            unitKitchens: unit.kitchens,
+            unitToilets: unit.toilets,
+            unitShowers: unit.showers,
+            unitBathrooms: unit.bathrooms,
+            unitStorageRooms: unit.storage_rooms,
+            unitBalconies: unit.balconies,
+            unitParkingSpaces: unit.parking_spaces,
+            unitCapacity: unit.capacity,
+            unitRentalMode: unit.rental_mode,
+            unitMonthlyRent: unit.monthly_rent,
+            unitDailyRent: unit.daily_rent,
+            unitHourlyRent: unit.hourly_rent,
+            unitDeposit: unit.deposit,
+            unitOtherFees: unit.other_fees
+        };
+
+        Object.entries(fields).forEach(([id, value]) => {
+            document.getElementById(id).value = value ?? "";
+        });
+
+        // Afficher le formulaire de modification
+        document.getElementById("unitFormPanel").hidden = false;
+        document.getElementById("unitDetailsPanel").hidden = true;
+
+        // Adapter le titre et le bouton
+        document.querySelector("#unitFormPanel h3").textContent =
+            "Modifier l'unité";
+
+        document.querySelector("#unitForm button[type='submit']").textContent =
+            "Enregistrer les modifications";
+    });
+
+
 // Fermer la fiche détaillée
 document.getElementById("closeUnitDetailsButton")
     .addEventListener("click", () => {
