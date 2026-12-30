@@ -1971,6 +1971,128 @@ document.getElementById("cancelUnitButton").addEventListener("click", () => {
     document.getElementById("unitForm").reset();
     document.getElementById("unitFormPanel").hidden = true;
 });
+
+ 
+// Enregistrer une nouvelle unité dans Supabase
+document.getElementById("unitForm").addEventListener("submit", async (e) => {
+
+    e.preventDefault();
+
+    const form = e.target;
+    const button = form.querySelector('button[type="submit"]');
+
+    if (!window.currentPropertyId) {
+        alert("Aucune propriété n'est sélectionnée. Ouvre d'abord une propriété.");
+        return;
+    }
+
+    // Récupérer les informations de la session
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        alert("Session introuvable. Reconnecte-toi.");
+        return;
+    }
+
+    // Lire les valeurs numériques facultatives
+    const optionalNumber = (id) => {
+        const value = document.getElementById(id).value.trim();
+        return value === "" ? null : Number(value);
+    };
+
+    // Récupérer le mode de location
+    const rentalMode =
+        document.getElementById("unitRentalMode").value;
+
+    const monthlyRent = optionalNumber("unitMonthlyRent");
+    const dailyRent = optionalNumber("unitDailyRent");
+    const hourlyRent = optionalNumber("unitHourlyRent");
+
+    // Vérifier le tarif correspondant au mode choisi
+    let selectedRent = null;
+
+    if (rentalMode === "mensuel") selectedRent = monthlyRent;
+    if (rentalMode === "journalier") selectedRent = dailyRent;
+    if (rentalMode === "horaire") selectedRent = hourlyRent;
+
+    if (selectedRent === null || selectedRent <= 0) {
+        alert("Saisis un tarif supérieur à zéro pour le mode de location choisi.");
+        return;
+    }
+
+    // Préparer les données de l'unité
+    const unit = {
+        owner_id: userData.user.id,
+        property_id: window.currentPropertyId,
+
+        name: document.getElementById("unitName").value.trim(),
+        category: document.getElementById("unitCategory").value,
+        unit_type: document.getElementById("unitType").value.trim() || null,
+        description: document.getElementById("unitDescription").value.trim() || null,
+
+        area: optionalNumber("unitArea"),
+        floor_number: optionalNumber("unitFloor"),
+
+        rooms: optionalNumber("unitRooms"),
+        bedrooms: optionalNumber("unitBedrooms"),
+        living_rooms: optionalNumber("unitLivingRooms"),
+        offices: optionalNumber("unitOffices"),
+        kitchens: optionalNumber("unitKitchens"),
+
+        toilets: optionalNumber("unitToilets"),
+        showers: optionalNumber("unitShowers"),
+        bathrooms: optionalNumber("unitBathrooms"),
+        storage_rooms: optionalNumber("unitStorageRooms"),
+        balconies: optionalNumber("unitBalconies"),
+        parking_spaces: optionalNumber("unitParkingSpaces"),
+        capacity: optionalNumber("unitCapacity"),
+
+        rental_mode: rentalMode,
+
+        monthly_rent: rentalMode === "mensuel" ? monthlyRent : 0,
+        daily_rent: rentalMode === "journalier" ? dailyRent : null,
+        hourly_rent: rentalMode === "horaire" ? hourlyRent : null,
+
+        deposit: optionalNumber("unitDeposit") ?? 0,
+        other_fees: optionalNumber("unitOtherFees") ?? 0
+    };
+
+    try {
+
+        button.disabled = true;
+        button.textContent = "Enregistrement en cours...";
+
+        const { error } = await supabaseClient
+            .from("units")
+            .insert(unit);
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        // Vider et refermer le formulaire
+        form.reset();
+        document.getElementById("unitFormPanel").hidden = true;
+
+        // Actualiser les unités de la propriété ouverte
+        await openProperty(window.currentPropertyId);
+
+        alert("Unité enregistrée avec succès !");
+
+    } catch (error) {
+
+        console.error("Erreur d'enregistrement de l'unité :", error);
+        alert("Impossible d'enregistrer l'unité : " + error.message);
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Enregistrer l'unité";
+    }
+
+});
+   
 </script>
 </body>
 </html>
