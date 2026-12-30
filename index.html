@@ -2194,7 +2194,8 @@ document.getElementById("cancelUnitButton").addEventListener("click", () => {
 });
 
  
-// Enregistrer une nouvelle unité dans Supabase
+
+// Créer ou modifier une unité dans Supabase
 document.getElementById("unitForm").addEventListener("submit", async (e) => {
 
     e.preventDefault();
@@ -2203,11 +2204,10 @@ document.getElementById("unitForm").addEventListener("submit", async (e) => {
     const button = form.querySelector('button[type="submit"]');
 
     if (!window.currentPropertyId) {
-        alert("Aucune propriété n'est sélectionnée. Ouvre d'abord une propriété.");
+        alert("Aucune propriété sélectionnée.");
         return;
     }
 
-    // Récupérer les informations de la session
     const { data: userData, error: userError } =
         await supabaseClient.auth.getUser();
 
@@ -2216,13 +2216,11 @@ document.getElementById("unitForm").addEventListener("submit", async (e) => {
         return;
     }
 
-    // Lire les valeurs numériques facultatives
     const optionalNumber = (id) => {
         const value = document.getElementById(id).value.trim();
         return value === "" ? null : Number(value);
     };
 
-    // Récupérer le mode de location
     const rentalMode =
         document.getElementById("unitRentalMode").value;
 
@@ -2230,7 +2228,6 @@ document.getElementById("unitForm").addEventListener("submit", async (e) => {
     const dailyRent = optionalNumber("unitDailyRent");
     const hourlyRent = optionalNumber("unitHourlyRent");
 
-    // Vérifier le tarif correspondant au mode choisi
     let selectedRent = null;
 
     if (rentalMode === "mensuel") selectedRent = monthlyRent;
@@ -2238,11 +2235,10 @@ document.getElementById("unitForm").addEventListener("submit", async (e) => {
     if (rentalMode === "horaire") selectedRent = hourlyRent;
 
     if (selectedRent === null || selectedRent <= 0) {
-        alert("Saisis un tarif supérieur à zéro pour le mode de location choisi.");
+        alert("Le tarif du mode de location choisi doit être supérieur à zéro.");
         return;
     }
 
-    // Préparer les données de l'unité
     const unit = {
         owner_id: userData.user.id,
         property_id: window.currentPropertyId,
@@ -2279,41 +2275,82 @@ document.getElementById("unitForm").addEventListener("submit", async (e) => {
         other_fees: optionalNumber("unitOtherFees") ?? 0
     };
 
+    const isEditing = Boolean(window.currentUnitId);
+
     try {
 
         button.disabled = true;
-        button.textContent = "Enregistrement en cours...";
+        button.textContent = isEditing
+            ? "Modification en cours..."
+            : "Enregistrement en cours...";
 
-        const { error } = await supabaseClient
-            .from("units")
-            .insert(unit);
+        let query;
+
+        if (isEditing) {
+
+            query = supabaseClient
+                .from("units")
+                .update(unit)
+                .eq("id", window.currentUnitId)
+                .eq("owner_id", userData.user.id)
+                .eq("property_id", window.currentPropertyId);
+
+        } else {
+
+            query = supabaseClient
+                .from("units")
+                .insert(unit);
+        }
+
+        const { data, error } = await query.select("id");
 
         if (error) {
             throw new Error(error.message);
         }
 
-        // Vider et refermer le formulaire
+        if (!data || data.length === 0) {
+            throw new Error("Aucune unité n'a été modifiée ou créée.");
+        }
+
+        const savedUnitId = isEditing
+            ? window.currentUnitId
+            : data[0].id;
+
+        window.currentUnitId = null;
+
         form.reset();
+
         document.getElementById("unitFormPanel").hidden = true;
 
-        // Actualiser les unités de la propriété ouverte
+        document.querySelector("#unitFormPanel h3").textContent =
+            "Enregistrer une unité";
+
+        button.textContent = "Enregistrer l'unité";
+
         await openProperty(window.currentPropertyId);
 
-        alert("Unité enregistrée avec succès !");
+        await showUnitDetails(savedUnitId);
+
+        alert(isEditing
+            ? "Unité modifiée avec succès !"
+            : "Unité enregistrée avec succès !");
 
     } catch (error) {
 
-        console.error("Erreur d'enregistrement de l'unité :", error);
-        alert("Impossible d'enregistrer l'unité : " + error.message);
+        console.error("Erreur sur l'unité :", error);
+        alert("Opération impossible : " + error.message);
 
     } finally {
 
         button.disabled = false;
-        button.textContent = "Enregistrer l'unité";
+
+        if (!window.currentUnitId) {
+            button.textContent = "Enregistrer l'unité";
+        }
     }
 
 });
-   
+
 </script>
 </body>
 </html>
