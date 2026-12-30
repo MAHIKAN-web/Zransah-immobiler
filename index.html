@@ -1353,33 +1353,17 @@ document.getElementById("reportExpense").textContent=money(cost);
 document.getElementById("reportBalance").textContent=money(income-cost);
 
 document.getElementById("houseList").innerHTML = houses.map(h =>
-    `<p>
-        <b>${h.name}</b> – ${h.type}<br>
+    `<div class="panel">
+        <h3>${h.name}</h3>
+        <p>${h.type}</p>
         <small>${h.address || ""}</small>
-    </p>`
+        <br><br>
+        <button class="action"
+            onclick="openProperty('${h.id}')">
+            Ouvrir la propriété
+        </button>
+    </div>`
 ).join("") || "Aucun bien enregistré.";
-document.getElementById("tenantList").innerHTML =
-    tenants.map((t, i) => `
-        <p>
-            <b>${t.name}</b> – ${t.phone}<br>
-            ${t.email || ""}
-            <br>
-            <b>Statut du compte :</b>
-            ${t.user_id ? "Compte créé" : "Compte en attente"}
-            <br>
-
-            ${!t.user_id ? `
-                <button onclick="createPendingTenantAccount('${t.id}')">
-                    Créer le compte
-                </button>
-            ` : ""}
-
-           <button class="delete"
-             onclick="archiveTenant('${t.id}')">
-             Archiver
-            </button>
-        </p>
-    `).join("") || "Aucun locataire.";
     
 document.getElementById("paymentTenant").innerHTML=
 tenants.map(t=>`<option value="${t.name}">${t.name}</option>`).join("");
