@@ -1674,14 +1674,35 @@ async function showUnitDetails(unitId) {
         ["Statut", unit.status]
     ];
 
-    document.getElementById("unitDetailsContent").innerHTML =
-        details.map(([label, value]) => `
+   
+const physicalFields = [
+    "Nombre de pièces",
+    "Chambres",
+    "Salons",
+    "Bureaux",
+    "Cuisines",
+    "Toilettes",
+    "Douches",
+    "Salles de bain",
+    "Débarras",
+    "Balcons",
+    "Places de stationnement",
+    "Capacité d'accueil"
+];
+
+document.getElementById("unitDetailsContent").innerHTML =
+    details
+        .filter(([label, value]) => {
+            return !(physicalFields.includes(label) && Number(value) === 0);
+        })
+        .map(([label, value]) => `
             <p><strong>${label} :</strong> ${
                 value !== null && value !== undefined && value !== ""
                     ? value
                     : "Non renseigné"
             }</p>
         `).join("");
+
 
     document.getElementById("unitDetailsPanel").hidden = false;
 }
