@@ -1448,8 +1448,9 @@ document.getElementById("leaseUnit")
 });
 
     
+
 // ==========================================
-// ENREGISTREMENT D'UN CONTRAT DE LOCATION
+// ENREGISTREMENT SÉCURISÉ D'UN CONTRAT
 // ==========================================
 
 document.getElementById("leaseForm")
@@ -1473,9 +1474,9 @@ document.getElementById("leaseForm")
     const deposit = Number(document.getElementById("leaseDeposit").value);
     const dueDay = Number(document.getElementById("leaseDueDay").value);
 
-    // Vérifier les informations
+    // Vérifications
     if (!tenantId || !unitId || !startDate) {
-        message.textContent = "Veuillez renseigner tous les champs obligatoires.";
+        message.textContent = "Veuillez renseigner les champs obligatoires.";
         message.style.color = "red";
         return;
     }
@@ -1490,7 +1491,7 @@ document.getElementById("leaseForm")
         !Number.isFinite(deposit) || deposit < 0 ||
         !Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) {
 
-        message.textContent = "Vérifiez le loyer, la caution et le jour d'échéance.";
+        message.textContent = "Vérifie le loyer, la caution et le jour d'échéance.";
         message.style.color = "red";
         return;
     }
@@ -1498,70 +1499,40 @@ document.getElementById("leaseForm")
     submitButton.disabled = true;
     submitButton.textContent = "Enregistrement en cours...";
 
-    let unitReserved = false;
-
-    let ownerId = null;
-
     try {
 
-        // Vérifier la session du propriétaire
+        // Vérifier la session
         const { data: userData, error: userError } =
             await supabaseClient.auth.getUser();
 
         if (userError || !userData.user) {
-            throw new Error("Session propriétaire introuvable. Reconnectez-vous.");
+            throw new Error("Session introuvable. Reconnecte-toi.");
         }
 
-     ownerId = userData.user.id;
-
-        // Réserver l'unité en changeant son statut
-        // La condition vacant évite une double attribution.
-        const { data: updatedUnit, error: unitError } =
-            await supabaseClient
-                .from("units")
-                .update({ status: "occupe" })
-                .eq("id", unitId)
-                .eq("owner_id", ownerId)
-                .eq("status", "vacant")
-                .select("id")
-                .maybeSingle();
-
-        if (unitError) {
-            throw new Error("Impossible de mettre à jour le logement : " + unitError.message);
-        }
-
-        if (!updatedUnit) {
-            throw new Error("Ce logement n'est plus disponible. Actualisez la page.");
-        }
-
-        unitReserved = true;
-
-        // Enregistrer le contrat dans Supabase
-        const { data: newLease, error: leaseError } =
-            await supabaseClient
-                .from("leases")
-                .insert({
-                    owner_id: ownerId,
-                    tenant_id: tenantId,
-                    unit_id: unitId,
-                    start_date: startDate,
-                    end_date: endDate || null,
-                    monthly_rent: monthlyRent,
-                    deposit: deposit,
-                    rent_due_day: dueDay,
-                    status: "active"
-                })
-                .select()
-                .single();
+        // Appeler la fonction SQL sécurisée
+        const { data: leaseId, error: leaseError } =
+            await supabaseClient.rpc("create_lease_and_occupy_unit", {
+                p_tenant_id: tenantId,
+                p_unit_id: unitId,
+                p_start_date: startDate,
+                p_end_date: endDate || null,
+                p_monthly_rent: monthlyRent,
+                p_deposit: deposit,
+                p_rent_due_day: dueDay
+            });
 
         if (leaseError) {
-            throw new Error("Erreur d'enregistrement du contrat : " + leaseError.message);
+            throw new Error(leaseError.message);
         }
 
-        // Contrat enregistré avec succès
-        unitReserved = false;
+        if (!leaseId) {
+            throw new Error("Supabase n'a pas retourné l'identifiant du contrat.");
+        }
 
-        message.textContent = "Contrat enregistré avec succès !";
+        // Confirmation
+        message.textContent =
+            "Contrat enregistré avec succès ! Référence : " + leaseId;
+
         message.style.color = "green";
 
         form.reset();
@@ -1570,28 +1541,15 @@ document.getElementById("leaseForm")
         await loadLeaseUnits();
         await loadLeaseTenants();
 
-        console.log("Nouveau contrat enregistré :", newLease);
+        console.log("Contrat enregistré :", leaseId);
 
     } catch (error) {
 
         console.error("Erreur de création du contrat :", error);
 
-        // Si le contrat n'a pas été enregistré,
-        // remettre le logement à son statut vacant.
-        if (unitReserved) {
+        message.textContent =
+            "Échec de l'enregistrement : " + error.message;
 
-            const { error: rollbackError } = await supabaseClient
-                .from("units")
-                .update({ status: "vacant" })
-                .eq("id", unitId)
-               .eq("owner_id", ownerId);
-
-            if (rollbackError) {
-                console.error("Erreur de rétablissement du logement :", rollbackError);
-            }
-        }
-
-        message.textContent = error.message;
         message.style.color = "red";
 
     } finally {
