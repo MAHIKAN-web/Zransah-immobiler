@@ -985,6 +985,7 @@ await loadLeaseTenants();
 await loadLeaseUnits();
 await loadLeases();
 await loadPaymentLeases();
+await loadPaymentsFromSupabase();
 
 return true;
 
@@ -1655,6 +1656,54 @@ async function loadPaymentLeases() {
 
     }
 }    
+// ==========================================
+// CHARGER LES PAIEMENTS DEPUIS SUPABASE
+// ==========================================
+async function loadPaymentsFromSupabase() {
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !userData.user) {
+        throw new Error("Session propriétaire introuvable pour charger les paiements.");
+    }
+
+    const { data: payments, error } = await supabaseClient
+        .from("payments")
+        .select(`
+            id,
+            amount,
+            payment_date,
+            payment_method,
+            period,
+            status,
+            lease:leases(
+                tenant:tenants(full_name),
+                unit:units(name)
+            )
+        `)
+        .eq("owner_id", userData.user.id)
+        .eq("status", "validated")
+        .order("payment_date", { ascending: false })
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Erreur de chargement des paiements :", error);
+        throw error;
+    }
+
+    supabasePayments = (payments || []).map(payment => ({
+        id: payment.id,
+        amount: Number(payment.amount),
+        payment_date: payment.payment_date,
+        payment_method: payment.payment_method,
+        period: payment.period,
+        tenant: payment.lease?.tenant?.full_name || "Locataire inconnu",
+        unit: payment.lease?.unit?.name || "Logement inconnu"
+    }));
+
+    render();
+}
+
 // Remplir automatiquement le loyer et la caution
 document.getElementById("leaseUnit")
 .addEventListener("change", function () {
@@ -1800,9 +1849,16 @@ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"))
 btn.classList.add("active");
 }
 
+// Les paiements proviennent désormais de Supabase (source de vérité).
+// null signifie que les paiements Supabase ne sont pas encore chargés.
+let supabasePayments = null;
+
 function render(){
 let houses=getData("houses"),tenants=getData("tenants");
-let payments=getData("payments"),expenses=getData("expenses");
+let payments = Array.isArray(supabasePayments)
+    ? supabasePayments
+    : getData("payments");
+let expenses=getData("expenses");
 document.getElementById("nh").textContent=houses.length;
 document.getElementById("nt").textContent=tenants.length;
 let income=payments.reduce((a,p)=>a+Number(p.amount),0);
@@ -1826,14 +1882,27 @@ document.getElementById("houseList").innerHTML = houses.map(h =>
     </div>`
 ).join("") || "Aucun bien enregistré.";
 
-document.getElementById("paymentList").innerHTML=payments.map(p=>
-`<p>${p.date} – ${p.tenant} – ${money(p.amount)} – ${p.method}</p>`).join("")||"Aucun paiement.";
+const paymentRows = payments.map(p => {
+    const date = p.payment_date || p.date || "Date inconnue";
+    const tenant = p.tenant || "Locataire inconnu";
+    const unit = p.unit ? " – " + p.unit : "";
+    const method = p.payment_method || p.method || "Moyen non précisé";
+    const period = p.period ? " – Période : " + p.period : "";
+    return `<p>${date} – ${tenant}${unit} – ${money(p.amount)} – ${method}${period}</p>`;
+});
+
+document.getElementById("paymentList").innerHTML =
+    paymentRows.join("") || "Aucun paiement enregistré.";
 
 document.getElementById("expenseList").innerHTML=expenses.map(e=>
 `<p>${e.date} – ${e.name} – ${money(e.amount)}</p>`).join("")||"Aucune dépense.";
 
-document.getElementById("recent").innerHTML=payments.slice(-5).reverse().map(p=>
-`<p>${p.tenant} – ${money(p.amount)} – ${p.date}</p>`).join("")||"Aucun paiement enregistré.";
+document.getElementById("recent").innerHTML = payments.slice(0,5).map(p => {
+    const date = p.payment_date || p.date || "Date inconnue";
+    const tenant = p.tenant || "Locataire inconnu";
+    const unit = p.unit ? " – " + p.unit : "";
+    return `<p>${tenant}${unit} – ${money(p.amount)} – ${date}</p>`;
+}).join("") || "Aucun paiement enregistré.";
 }
 
 window.loadPropertiesFromSupabase = loadPropertiesFromSupabase;
@@ -2569,6 +2638,8 @@ document.getElementById("paymentForm").onsubmit = async (e) => {
 
         form.reset();
 
+        // Actualiser l'historique, le tableau de bord et les rapports.
+        await loadPaymentsFromSupabase();
         await loadPaymentLeases();
 
     } catch (error) {
