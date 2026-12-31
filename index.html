@@ -1576,7 +1576,82 @@ async function loadLeases() {
     }
 }
 
-    
+// ==========================================
+// CHARGER LES CONTRATS POUR LES ENCAISSEMENTS
+// ==========================================
+
+async function loadPaymentLeases() {
+
+    const select = document.getElementById("paymentTenant");
+
+    select.innerHTML =
+        '<option value="">Chargement des contrats...</option>';
+
+    try {
+
+        const { data: userData, error: userError } =
+            await supabaseClient.auth.getUser();
+
+        if (userError || !userData.user) {
+            throw new Error("Session propriétaire introuvable.");
+        }
+
+        const ownerId = userData.user.id;
+
+        const { data: leases, error } = await supabaseClient
+            .from("leases")
+            .select(`
+                id,
+                monthly_rent,
+                tenant:tenants(full_name),
+                unit:units(name)
+            `)
+            .eq("owner_id", ownerId)
+            .eq("status", "active")
+            .order("start_date", { ascending: false });
+
+        if (error) {
+            throw error;
+        }
+
+        select.innerHTML =
+            '<option value="">Choisir un locataire</option>';
+
+        if (!leases || leases.length === 0) {
+            select.innerHTML =
+                '<option value="">Aucun contrat actif</option>';
+            return;
+        }
+
+        leases.forEach(lease => {
+
+            const option = document.createElement("option");
+
+            option.value = lease.id;
+
+            option.textContent =
+                (lease.tenant?.full_name || "Locataire inconnu") +
+                " – " +
+                (lease.unit?.name || "Logement inconnu") +
+                " – " +
+                Number(lease.monthly_rent).toLocaleString("fr-FR") +
+                " FCFA";
+
+            select.appendChild(option);
+        });
+
+    } catch (error) {
+
+        console.error(
+            "Erreur de chargement des contrats pour les paiements :",
+            error
+        );
+
+        select.innerHTML =
+            '<option value="">Erreur de chargement des contrats</option>';
+
+    }
+}    
 // Remplir automatiquement le loyer et la caution
 document.getElementById("leaseUnit")
 .addEventListener("change", function () {
