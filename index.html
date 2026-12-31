@@ -1832,9 +1832,10 @@ document.getElementById("closeUnitDetailsButton")
         user_id: t.user_id
     }));
 
-    saveData("tenants", formattedTenants);
+   saveData("tenants", formattedTenants);
 
-    render();
+render();
+displayTenants();
 } 
 
  async function loadArchivedTenantsFromSupabase() {
