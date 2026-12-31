@@ -1446,6 +1446,160 @@ document.getElementById("leaseUnit")
     document.getElementById("leaseDeposit").value =
         selectedOption.dataset.deposit;
 });
+
+    
+// ==========================================
+// ENREGISTREMENT D'UN CONTRAT DE LOCATION
+// ==========================================
+
+document.getElementById("leaseForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const form = this;
+    const message = document.getElementById("leaseMessage");
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    message.textContent = "";
+    message.style.color = "";
+
+    // Récupérer les informations du formulaire
+    const tenantId = document.getElementById("leaseTenant").value;
+    const unitId = document.getElementById("leaseUnit").value;
+    const startDate = document.getElementById("leaseStartDate").value;
+    const endDate = document.getElementById("leaseEndDate").value;
+    const monthlyRent = Number(document.getElementById("leaseMonthlyRent").value);
+    const deposit = Number(document.getElementById("leaseDeposit").value);
+    const dueDay = Number(document.getElementById("leaseDueDay").value);
+
+    // Vérifier les informations
+    if (!tenantId || !unitId || !startDate) {
+        message.textContent = "Veuillez renseigner tous les champs obligatoires.";
+        message.style.color = "red";
+        return;
+    }
+
+    if (endDate && endDate < startDate) {
+        message.textContent = "La date de fin doit être postérieure à la date de début.";
+        message.style.color = "red";
+        return;
+    }
+
+    if (!Number.isFinite(monthlyRent) || monthlyRent <= 0 ||
+        !Number.isFinite(deposit) || deposit < 0 ||
+        !Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) {
+
+        message.textContent = "Vérifiez le loyer, la caution et le jour d'échéance.";
+        message.style.color = "red";
+        return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Enregistrement en cours...";
+
+    let unitReserved = false;
+
+    try {
+
+        // Vérifier la session du propriétaire
+        const { data: userData, error: userError } =
+            await supabaseClient.auth.getUser();
+
+        if (userError || !userData.user) {
+            throw new Error("Session propriétaire introuvable. Reconnectez-vous.");
+        }
+
+        const ownerId = userData.user.id;
+
+        // Réserver l'unité en changeant son statut
+        // La condition vacant évite une double attribution.
+        const { data: updatedUnit, error: unitError } =
+            await supabaseClient
+                .from("units")
+                .update({ status: "occupe" })
+                .eq("id", unitId)
+                .eq("owner_id", ownerId)
+                .eq("status", "vacant")
+                .select("id")
+                .maybeSingle();
+
+        if (unitError) {
+            throw new Error("Impossible de mettre à jour le logement : " + unitError.message);
+        }
+
+        if (!updatedUnit) {
+            throw new Error("Ce logement n'est plus disponible. Actualisez la page.");
+        }
+
+        unitReserved = true;
+
+        // Enregistrer le contrat dans Supabase
+        const { data: newLease, error: leaseError } =
+            await supabaseClient
+                .from("leases")
+                .insert({
+                    owner_id: ownerId,
+                    tenant_id: tenantId,
+                    unit_id: unitId,
+                    start_date: startDate,
+                    end_date: endDate || null,
+                    monthly_rent: monthlyRent,
+                    deposit: deposit,
+                    rent_due_day: dueDay,
+                    status: "active"
+                })
+                .select()
+                .single();
+
+        if (leaseError) {
+            throw new Error("Erreur d'enregistrement du contrat : " + leaseError.message);
+        }
+
+        // Contrat enregistré avec succès
+        unitReserved = false;
+
+        message.textContent = "Contrat enregistré avec succès !";
+        message.style.color = "green";
+
+        form.reset();
+
+        // Recharger les logements disponibles
+        await loadLeaseUnits();
+        await loadLeaseTenants();
+
+        console.log("Nouveau contrat enregistré :", newLease);
+
+    } catch (error) {
+
+        console.error("Erreur de création du contrat :", error);
+
+        // Si le contrat n'a pas été enregistré,
+        // remettre le logement à son statut vacant.
+        if (unitReserved) {
+
+            const { error: rollbackError } = await supabaseClient
+                .from("units")
+                .update({ status: "vacant" })
+                .eq("id", unitId)
+                .eq("owner_id", userData?.user?.id);
+
+            if (rollbackError) {
+                console.error("Erreur de rétablissement du logement :", rollbackError);
+            }
+        }
+
+        message.textContent = error.message;
+        message.style.color = "red";
+
+    } finally {
+
+        submitButton.disabled = false;
+        submitButton.textContent = "Enregistrer le contrat";
+    }
+
+});
+
     
 const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
 const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
