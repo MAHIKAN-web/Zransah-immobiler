@@ -322,6 +322,15 @@ footer{text-align:center;padding:25px;color:#68776e}
 
 </section>
 
+    <div id="tenantDetailPanel" class="panel" hidden style="margin:18px 0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <h3 id="tenantDetailTitle" style="margin:0;">Mon espace</h3>
+            <button type="button" class="action" id="tenantDetailBack">Retour à l'accueil locataire</button>
+        </div>
+        <div id="tenantDetailContent" style="margin-top:14px;"></div>
+    </div>
+
+
     
 <header hidden>
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -1024,7 +1033,7 @@ async function verifyTenantSession(user) {
     const { data: tenant, error: tenantError } =
         await supabaseClient
             .from("tenants")
-            .select("id, user_id, owner_id")
+            .select("id, user_id, owner_id, full_name, phone, email")
             .eq("user_id", user.id)
             .eq("owner_id", profile.owner_id)
             .maybeSingle();
@@ -1072,6 +1081,260 @@ async function verifyTenantSession(user) {
 
     return true;
 }
+
+
+// ==========================================
+// ESPACE LOCATAIRE : CONTRAT, ECHEANCES,
+// PAIEMENTS, QUITTANCES ET PROFIL
+// ==========================================
+
+function tenantEscape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+}
+
+function tenantFormatDate(value) {
+    if (!value) return "Non renseignée";
+    const parts = String(value).slice(0, 10).split("-");
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : value;
+}
+
+function tenantFormatMoney(value) {
+    return Number(value || 0).toLocaleString("fr-FR") + " FCFA";
+}
+
+function showTenantDetail(title, htmlContent) {
+    document.getElementById("tenantDetailTitle").textContent = title;
+    document.getElementById("tenantDetailContent").innerHTML = htmlContent;
+    document.getElementById("tenantDetailPanel").hidden = false;
+    document.getElementById("tenantDetailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function tenantBackToHome() {
+    document.getElementById("tenantDetailPanel").hidden = true;
+    document.getElementById("tenantDetailContent").innerHTML = "";
+}
+
+async function getCurrentTenantLeases() {
+    const tenant = window.currentTenantRecord;
+    if (!tenant?.id) throw new Error("Dossier locataire non identifié.");
+
+    const { data, error } = await supabaseClient
+        .from("leases")
+        .select(`
+            id, start_date, end_date, monthly_rent, deposit,
+            rent_due_day, status,
+            unit:units(name, category)
+        `)
+        .eq("tenant_id", tenant.id)
+        .order("start_date", { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+}
+
+async function showTenantContract() {
+    try {
+        const leases = await getCurrentTenantLeases();
+        if (!leases.length) {
+            showTenantDetail("Mon contrat de bail", "<p>Aucun contrat n'est encore associé à ton dossier.</p>");
+            return;
+        }
+
+        const content = leases.map(lease => `
+            <div class="card" style="margin:12px 0;">
+                <h4>${tenantEscape(lease.unit?.name || "Logement non précisé")}</h4>
+                <p><strong>Statut :</strong> ${tenantEscape(lease.status || "Non renseigné")}</p>
+                <p><strong>Date de début :</strong> ${tenantFormatDate(lease.start_date)}</p>
+                <p><strong>Date de fin :</strong> ${tenantFormatDate(lease.end_date)}</p>
+                <p><strong>Loyer mensuel :</strong> ${tenantFormatMoney(lease.monthly_rent)}</p>
+                <p><strong>Caution :</strong> ${tenantFormatMoney(lease.deposit)}</p>
+                <p><strong>Jour d'échéance :</strong> ${tenantEscape(lease.rent_due_day || "Non renseigné")}</p>
+            </div>
+        `).join("");
+        showTenantDetail("Mon contrat de bail", content);
+    } catch (error) {
+        console.error("Erreur contrat locataire :", error);
+        showTenantDetail("Mon contrat de bail", `<p>Impossible de charger le contrat : ${error.message}</p>`);
+    }
+}
+
+async function showTenantSchedules() {
+    try {
+        const leases = await getCurrentTenantLeases();
+        const ids = leases.map(item => item.id);
+        if (!ids.length) {
+            showTenantDetail("Mes échéances", "<p>Aucune échéance disponible.</p>");
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("rent_schedules")
+            .select("id, lease_id, rent_period, due_date, amount_due, status")
+            .in("lease_id", ids)
+            .order("due_date", { ascending: false });
+        if (error) throw error;
+
+        if (!data?.length) {
+            showTenantDetail("Mes échéances", "<p>Aucune échéance n'a encore été générée pour ton contrat.</p>");
+            return;
+        }
+
+        const leaseNames = new Map(leases.map(l => [l.id, l.unit?.name || "Logement"]));
+        const rows = data.map(item => `
+            <tr>
+                <td>${tenantFormatDate(item.rent_period)}</td>
+                <td>${tenantFormatDate(item.due_date)}</td>
+                <td>${tenantEscape(leaseNames.get(item.lease_id) || "Logement")}</td>
+                <td>${tenantFormatMoney(item.amount_due)}</td>
+                <td>${tenantEscape(item.status || "En attente")}</td>
+            </tr>
+        `).join("");
+
+        showTenantDetail("Mes échéances", `
+            <p>Voici les échéances enregistrées pour ton ou tes contrats.</p>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Mois</th><th>Date limite</th><th>Logement</th><th>Montant</th><th>État</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table></div>
+        `);
+    } catch (error) {
+        console.error("Erreur échéances locataire :", error);
+        showTenantDetail("Mes échéances", `<p>Impossible de charger les échéances : ${error.message}</p>`);
+    }
+}
+
+async function getTenantPayments() {
+    const leases = await getCurrentTenantLeases();
+    const ids = leases.map(item => item.id);
+    if (!ids.length) return [];
+
+    const { data, error } = await supabaseClient
+        .from("payments")
+        .select("id, lease_id, amount, payment_date, payment_method, period, status, receipt_number")
+        .in("lease_id", ids)
+        .eq("status", "validated")
+        .order("payment_date", { ascending: false });
+    if (error) throw error;
+    return data || [];
+}
+
+async function showTenantPayments() {
+    try {
+        const [leases, payments] = await Promise.all([getCurrentTenantLeases(), getTenantPayments()]);
+        const leaseNames = new Map(leases.map(l => [l.id, l.unit?.name || "Logement"]));
+        if (!payments.length) {
+            showTenantDetail("Mes paiements", "<p>Aucun paiement validé pour le moment.</p>");
+            return;
+        }
+
+        const rows = payments.map(p => `
+            <tr>
+                <td>${tenantFormatDate(p.payment_date)}</td>
+                <td>${tenantEscape(p.period || "—")}</td>
+                <td>${tenantEscape(leaseNames.get(p.lease_id) || "Logement")}</td>
+                <td>${tenantFormatMoney(p.amount)}</td>
+                <td>${tenantEscape(p.payment_method || "—")}</td>
+            </tr>
+        `).join("");
+
+        showTenantDetail("Mes paiements", `
+            <div class="table-wrap"><table>
+                <thead><tr><th>Date du versement</th><th>Période</th><th>Logement</th><th>Montant</th><th>Moyen</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table></div>
+            <p><strong>Total des paiements validés : ${tenantFormatMoney(payments.reduce((sum, p) => sum + Number(p.amount || 0), 0))}</strong></p>
+        `);
+    } catch (error) {
+        console.error("Erreur paiements locataire :", error);
+        showTenantDetail("Mes paiements", `<p>Impossible de charger les paiements : ${error.message}</p>`);
+    }
+}
+
+async function showTenantReceipts() {
+    try {
+        const leases = await getCurrentTenantLeases();
+        const payments = await getTenantPayments();
+        const leaseNames = new Map(leases.map(l => [l.id, l.unit?.name || "Logement"]));
+
+        if (!payments.length) {
+            showTenantDetail("Mes quittances", "<p>Aucune quittance disponible : aucun paiement validé.</p>");
+            return;
+        }
+
+        showTenantDetail("Mes quittances", payments.map((p, index) => `
+            <div class="card" style="margin:12px 0;">
+                <h4>Quittance – ${p.period || tenantFormatDate(p.payment_date)}</h4>
+                <p><strong>Logement :</strong> ${tenantEscape(leaseNames.get(p.lease_id) || "Logement")}</p>
+                <p><strong>Date du paiement :</strong> ${tenantFormatDate(p.payment_date)}</p>
+                <p><strong>Montant reçu :</strong> ${tenantFormatMoney(p.amount)}</p>
+                <p><strong>Moyen de paiement :</strong> ${tenantEscape(p.payment_method || "—")}</p>
+                <p><strong>Référence :</strong> ${tenantEscape(p.receipt_number || p.id)}</p>
+                <button type="button" class="action" data-tenant-receipt="${index}">Imprimer / télécharger la quittance</button>
+            </div>
+        `).join(""));
+
+        document.querySelectorAll("[data-tenant-receipt]").forEach(button => {
+            button.addEventListener("click", () => {
+                const payment = payments[Number(button.dataset.tenantReceipt)];
+                const tenantName = window.currentTenantRecord?.full_name ||
+                    window.currentTenantProfile?.full_name || "Locataire";
+                const receiptWindow = window.open("", "_blank");
+                if (!receiptWindow) {
+                    alert("Autorise les fenêtres pop-up pour imprimer la quittance.");
+                    return;
+                }
+                receiptWindow.document.write(`
+                    <!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+                    <title>Quittance de loyer</title>
+                    <style>
+                    body{font-family:Arial,sans-serif;color:#222;padding:35px;max-width:760px;margin:auto}
+                    h1{text-align:center;color:#123c32}.line{border-bottom:1px solid #ccc;padding:12px 0}
+                    .amount{font-size:22px;font-weight:bold;margin:25px 0}.sign{margin-top:70px;text-align:right}
+                    </style></head><body>
+                    <h1>ZRANSAH IMMOBILIER</h1><h2 style="text-align:center">QUITTANCE DE LOYER</h2>
+                    <p class="line"><strong>Locataire :</strong> ${tenantEscape(tenantName)}</p>
+                    <p class="line"><strong>Logement :</strong> ${leaseNames.get(payment.lease_id) || "Logement"}</p>
+                    <p class="line"><strong>Période concernée :</strong> ${tenantEscape(payment.period || "—")}</p>
+                    <p class="line"><strong>Date de paiement :</strong> ${tenantFormatDate(payment.payment_date)}</p>
+                    <p class="line"><strong>Moyen de paiement :</strong> ${tenantEscape(payment.payment_method || "—")}</p>
+                    <p class="amount">Montant reçu : ${tenantFormatMoney(payment.amount)}</p>
+                    <p class="line"><strong>Référence :</strong> ${tenantEscape(payment.receipt_number || payment.id)}</p>
+                    <p>Le présent document atteste de la réception du montant indiqué ci-dessus.</p>
+                    <div class="sign">Le propriétaire / gestionnaire<br><br><br>Signature</div>
+                    <script>window.onload=()=>window.print();<\/script>
+                    </body></html>
+                `);
+                receiptWindow.document.close();
+            });
+        });
+    } catch (error) {
+        console.error("Erreur quittances locataire :", error);
+        showTenantDetail("Mes quittances", `<p>Impossible de charger les quittances : ${error.message}</p>`);
+    }
+}
+
+function showTenantProfile() {
+    const profile = window.currentTenantProfile || {};
+    const tenant = window.currentTenantRecord || {};
+    showTenantDetail("Mon profil", `
+        <div class="card">
+            <p><strong>Nom et prénom :</strong> ${tenantEscape(tenant.full_name || profile.full_name || "Non renseigné")}</p>
+            <p><strong>Téléphone :</strong> ${tenantEscape(tenant.phone || "Non renseigné")}</p>
+            <p><strong>E-mail :</strong> ${tenantEscape(tenant.email || "Non renseigné")}</p>
+        </div>
+        <p>Pour modifier ces informations, contacte le propriétaire afin qu'il mette à jour ton dossier.</p>
+    `);
+}
+
+document.getElementById("tenantContractButton").addEventListener("click", showTenantContract);
+document.getElementById("tenantScheduleButton").addEventListener("click", showTenantSchedules);
+document.getElementById("tenantPaymentsButton").addEventListener("click", showTenantPayments);
+document.getElementById("tenantReceiptsButton").addEventListener("click", showTenantReceipts);
+document.getElementById("tenantProfileButton").addEventListener("click", showTenantProfile);
+document.getElementById("tenantDetailBack").addEventListener("click", tenantBackToHome);
+
 
 let sessionCheckInProgress = false;
 
