@@ -1500,6 +1500,8 @@ document.getElementById("leaseForm")
 
     let unitReserved = false;
 
+    let ownerId = null;
+
     try {
 
         // Vérifier la session du propriétaire
@@ -1510,7 +1512,7 @@ document.getElementById("leaseForm")
             throw new Error("Session propriétaire introuvable. Reconnectez-vous.");
         }
 
-        const ownerId = userData.user.id;
+     ownerId = userData.user.id;
 
         // Réserver l'unité en changeant son statut
         // La condition vacant évite une double attribution.
@@ -1582,7 +1584,7 @@ document.getElementById("leaseForm")
                 .from("units")
                 .update({ status: "vacant" })
                 .eq("id", unitId)
-                .eq("owner_id", userData?.user?.id);
+               .eq("owner_id", ownerId);
 
             if (rollbackError) {
                 console.error("Erreur de rétablissement du logement :", rollbackError);
