@@ -1825,9 +1825,6 @@ document.getElementById("houseList").innerHTML = houses.map(h =>
         </button>
     </div>`
 ).join("") || "Aucun bien enregistré.";
-    
-document.getElementById("paymentTenant").innerHTML=
-tenants.map(t=>`<option value="${t.name}">${t.name}</option>`).join("");
 
 document.getElementById("paymentList").innerHTML=payments.map(p=>
 `<p>${p.date} – ${p.tenant} – ${money(p.amount)} – ${p.method}</p>`).join("")||"Aucun paiement.";
