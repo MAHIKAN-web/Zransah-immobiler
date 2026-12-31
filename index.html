@@ -2520,12 +2520,74 @@ await loadTenantsFromSupabase();
     }
 };
  
-document.getElementById("paymentForm").onsubmit=e=>{
-e.preventDefault();
-let data=getData("payments");
-data.push({tenant:paymentTenant.value,amount:paymentAmount.value,date:paymentDate.value,method:paymentMethod.value,period:paymentPeriod.value});
-saveData("payments",data);e.target.reset();render();alert("Paiement enregistré.");
+
+document.getElementById("paymentForm").onsubmit = async (e) => {
+
+    e.preventDefault();
+
+    const form = e.target;
+    const button = form.querySelector("button[type='submit']") 
+        || form.querySelector("button");
+
+    const leaseId = document.getElementById("paymentTenant").value;
+    const amount = Number(document.getElementById("paymentAmount").value);
+    const paymentDate = document.getElementById("paymentDate").value;
+    const paymentMethod = document.getElementById("paymentMethod").value;
+    const period = document.getElementById("paymentPeriod").value;
+
+    if (!leaseId || !amount || !paymentDate || !period) {
+        alert("Merci de remplir tous les champs obligatoires.");
+        return;
+    }
+
+    const oldText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Enregistrement en cours...";
+
+    try {
+
+        const { data, error } = await supabaseClient.rpc(
+            "register_rent_payment",
+            {
+                p_lease_id: leaseId,
+                p_amount: amount,
+                p_payment_date: paymentDate,
+                p_payment_method: paymentMethod,
+                p_rent_period: period + "-01",
+                p_notes: null
+            }
+        );
+
+        if (error) {
+            throw error;
+        }
+
+        alert(
+            "Paiement enregistré et validé avec succès.\n" +
+            "Référence : " + data
+        );
+
+        form.reset();
+
+        await loadPaymentLeases();
+
+    } catch (error) {
+
+        console.error("Erreur d'encaissement :", error);
+
+        alert(
+            "Le paiement n'a pas été enregistré.\n\n" +
+            (error.message || "Erreur inconnue.")
+        );
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = oldText;
+
+    }
 };
+
 
 document.getElementById("expenseForm").onsubmit=e=>{
 e.preventDefault();
