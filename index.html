@@ -1428,6 +1428,152 @@ async function loadLeaseUnits() {
     });
 }
 
+// ==========================================
+// CHARGER ET AFFICHER LES CONTRATS
+// ==========================================
+
+async function loadLeases() {
+
+    const leaseList = document.getElementById("leaseList");
+
+    leaseList.textContent = "Chargement des contrats...";
+
+    try {
+
+        // Vérifier le propriétaire connecté
+        const { data: userData, error: userError } =
+            await supabaseClient.auth.getUser();
+
+        if (userError || !userData.user) {
+            throw new Error("Session propriétaire introuvable.");
+        }
+
+        const ownerId = userData.user.id;
+
+        // Récupérer les contrats du propriétaire
+        const { data: leases, error: leaseError } =
+            await supabaseClient
+                .from("leases")
+                .select(`
+                    id,
+                    tenant_id,
+                    unit_id,
+                    start_date,
+                    end_date,
+                    monthly_rent,
+                    deposit,
+                    rent_due_day,
+                    status
+                `)
+                .eq("owner_id", ownerId)
+                .order("start_date", { ascending: false });
+
+        if (leaseError) {
+            throw leaseError;
+        }
+
+        leaseList.replaceChildren();
+
+        if (!leases || leases.length === 0) {
+            leaseList.textContent = "Aucun contrat enregistré.";
+            return;
+        }
+
+        // Récupérer les identifiants des locataires et logements
+        const tenantIds = [...new Set(leases.map(l => l.tenant_id))];
+        const unitIds = [...new Set(leases.map(l => l.unit_id))];
+
+        const { data: tenants, error: tenantError } =
+            await supabaseClient
+                .from("tenants")
+                .select("id, full_name")
+                .eq("owner_id", ownerId)
+                .in("id", tenantIds);
+
+        if (tenantError) {
+            throw tenantError;
+        }
+
+        const { data: units, error: unitError } =
+            await supabaseClient
+                .from("units")
+                .select("id, name")
+                .eq("owner_id", ownerId)
+                .in("id", unitIds);
+
+        if (unitError) {
+            throw unitError;
+        }
+
+        const tenantNames = new Map(
+            tenants.map(t => [t.id, t.full_name])
+        );
+
+        const unitNames = new Map(
+            units.map(u => [u.id, u.name])
+        );
+
+        // Afficher chaque contrat
+        leases.forEach(lease => {
+
+            const card = document.createElement("div");
+            card.className = "lease-item";
+
+            const title = document.createElement("h4");
+            title.textContent =
+                (tenantNames.get(lease.tenant_id) || "Locataire inconnu") +
+                " – " +
+                (unitNames.get(lease.unit_id) || "Logement inconnu");
+
+            const details = document.createElement("p");
+
+            details.textContent =
+                "Début : " + lease.start_date +
+                " | Fin : " + (lease.end_date || "Non déterminée");
+
+            const rent = document.createElement("p");
+            rent.textContent =
+                "Loyer mensuel : " +
+                Number(lease.monthly_rent).toLocaleString("fr-FR") +
+                " FCFA";
+
+            const deposit = document.createElement("p");
+            deposit.textContent =
+                "Caution : " +
+                Number(lease.deposit || 0).toLocaleString("fr-FR") +
+                " FCFA";
+
+            const dueDay = document.createElement("p");
+            dueDay.textContent =
+                "Échéance : le " + lease.rent_due_day +
+                " de chaque mois";
+
+            const status = document.createElement("p");
+            status.textContent =
+                "Statut du contrat : " + lease.status;
+
+            card.append(
+                title,
+                details,
+                rent,
+                deposit,
+                dueDay,
+                status
+            );
+
+            leaseList.appendChild(card);
+        });
+
+    } catch (error) {
+
+        console.error("Erreur de chargement des contrats :", error);
+
+        leaseList.textContent =
+            "Impossible de charger les contrats : " + error.message;
+    }
+}
+
+    
 // Remplir automatiquement le loyer et la caution
 document.getElementById("leaseUnit")
 .addEventListener("change", function () {
