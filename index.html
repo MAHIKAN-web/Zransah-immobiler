@@ -2661,25 +2661,101 @@ displayTenants();
       window.reactivateTenant = reactivateTenant;
       window.loadTenantsFromSupabase = loadTenantsFromSupabase;  
     
-// Afficher les locataires actifs
+
+// ==========================================
+// AFFICHER LES LOCATAIRES ACTIFS EN TABLEAU
+// ==========================================
+
 function displayTenants() {
 
     const tenants = getData("tenants");
+    const tenantList = document.getElementById("tenantList");
 
-    document.getElementById("tenantList").innerHTML =
-        tenants.map(t => `
-            <div class="panel">
-                <h3>${t.name}</h3>
-                <p>Téléphone : ${t.phone || "Non renseigné"}</p>
-                <p>E-mail : ${t.email || "Non renseigné"}</p>
-                <p>Compte : ${t.user_id ? "Créé" : "En attente"}</p>
-                <button type="button" class="action"
-                    onclick="archiveTenant('${t.id}')">
-                    Archiver
-                </button>
-            </div>
-        `).join("") || "Aucun locataire enregistré.";
+    tenantList.replaceChildren();
+
+    if (!tenants || tenants.length === 0) {
+        tenantList.textContent = "Aucun locataire enregistré.";
+        return;
+    }
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "lease-table-wrap";
+
+    const table = document.createElement("table");
+    table.className = "lease-table";
+
+    // En-têtes
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+
+    const columns = [
+        "Nom du locataire",
+        "Téléphone",
+        "E-mail",
+        "Compte",
+        "Action"
+    ];
+
+    columns.forEach(column => {
+        const th = document.createElement("th");
+        th.textContent = column;
+        headerRow.appendChild(th);
+    });
+
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    // Lignes des locataires
+    const tbody = document.createElement("tbody");
+
+    tenants.forEach(tenant => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+            tenant.name || "Nom non renseigné",
+            tenant.phone || "Non renseigné",
+            tenant.email || "Non renseigné",
+            tenant.user_id ? "Créé" : "En attente"
+        ];
+
+        values.forEach((value, index) => {
+
+            const td = document.createElement("td");
+            td.textContent = value;
+
+            if (index === 3) {
+                td.className = "lease-status";
+            }
+
+            row.appendChild(td);
+        });
+
+        // Bouton Archiver
+        const actionCell = document.createElement("td");
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "action";
+        button.textContent = "Archiver";
+
+        button.addEventListener("click", () => {
+            archiveTenant(tenant.id);
+        });
+
+        actionCell.appendChild(button);
+        row.appendChild(actionCell);
+
+        tbody.appendChild(row);
+    });
+
+    table.appendChild(tbody);
+    wrapper.appendChild(table);
+    tenantList.appendChild(wrapper);
 }
+
+window.displayTenants = displayTenants;
+
 
 window.displayTenants = displayTenants;
 
