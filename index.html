@@ -1820,59 +1820,84 @@ async function loadLeases() {
             units.map(u => [u.id, u.name])
         );
 
-        // Afficher chaque contrat
-        leases.forEach(lease => {
+    // ==========================================
+// AFFICHER LES CONTRATS EN TABLEAU
+// ==========================================
 
-            const card = document.createElement("div");
-            card.className = "lease-item";
+const wrapper = document.createElement("div");
+wrapper.className = "lease-table-wrap";
 
-            const title = document.createElement("h4");
-            title.textContent =
-                (tenantNames.get(lease.tenant_id) || "Locataire inconnu") +
-                " – " +
-                (unitNames.get(lease.unit_id) || "Logement inconnu");
+const table = document.createElement("table");
+table.className = "lease-table";
 
-            const details = document.createElement("p");
+// En-têtes du tableau
+const thead = document.createElement("thead");
+const headerRow = document.createElement("tr");
 
-            details.textContent =
-                "Début : " + lease.start_date +
-                " | Fin : " + (lease.end_date || "Non déterminée");
+const columns = [
+    "Locataire",
+    "Logement",
+    "Date début",
+    "Date fin",
+    "Loyer mensuel",
+    "Caution",
+    "Échéance",
+    "Statut"
+];
 
-            const rent = document.createElement("p");
-            rent.textContent =
-                "Loyer mensuel : " +
-                Number(lease.monthly_rent).toLocaleString("fr-FR") +
-                " FCFA";
+columns.forEach(column => {
+    const th = document.createElement("th");
+    th.textContent = column;
+    headerRow.appendChild(th);
+});
 
-            const deposit = document.createElement("p");
-            deposit.textContent =
-                "Caution : " +
-                Number(lease.deposit || 0).toLocaleString("fr-FR") +
-                " FCFA";
+thead.appendChild(headerRow);
+table.appendChild(thead);
 
-            const dueDay = document.createElement("p");
-            dueDay.textContent =
-                "Échéance : le " + lease.rent_due_day +
-                " de chaque mois";
+// Corps du tableau
+const tbody = document.createElement("tbody");
 
-            const status = document.createElement("p");
-            status.textContent =
-                "Statut du contrat : " + lease.status;
+leases.forEach(lease => {
 
-            card.append(
-                title,
-                details,
-                rent,
-                deposit,
-                dueDay,
-                status
-            );
+    const row = document.createElement("tr");
 
-            leaseList.appendChild(card);
-        });
+    // Conversion des dates au format français
+    function formatLeaseDate(date) {
+        if (!date) return "Non déterminée";
 
-    } catch (error) {
+        const parts = date.split("-");
+        return parts[2] + "/" + parts[1] + "/" + parts[0];
+    }
 
+    const values = [
+        tenantNames.get(lease.tenant_id) || "Locataire inconnu",
+        unitNames.get(lease.unit_id) || "Logement inconnu",
+        formatLeaseDate(lease.start_date),
+        formatLeaseDate(lease.end_date),
+        Number(lease.monthly_rent).toLocaleString("fr-FR") + " FCFA",
+        Number(lease.deposit || 0).toLocaleString("fr-FR") + " FCFA",
+        "Le " + lease.rent_due_day,
+        lease.status === "active" ? "Actif" : lease.status
+    ];
+
+    values.forEach((value, index) => {
+
+        const td = document.createElement("td");
+        td.textContent = value;
+
+        if (index === 7) {
+            td.className = "lease-status";
+        }
+
+        row.appendChild(td);
+    });
+
+    tbody.appendChild(row);
+});
+
+table.appendChild(tbody);
+wrapper.appendChild(table);
+leaseList.appendChild(wrapper);
         console.error("Erreur de chargement des contrats :", error);
 
         leaseList.textContent =
