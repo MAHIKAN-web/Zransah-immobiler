@@ -2198,18 +2198,45 @@ document.getElementById("reportIncome").textContent=money(income);
 document.getElementById("reportExpense").textContent=money(cost);
 document.getElementById("reportBalance").textContent=money(income-cost);
 
-document.getElementById("houseList").innerHTML = houses.map(h =>
-    `<div class="panel">
-        <h3>${h.name}</h3>
-        <p>${h.type}</p>
-        <small>${h.address || ""}</small>
-        <br><br>
-        <button class="action"
-            onclick="openProperty('${h.id}')">
-            Ouvrir la propriété
-        </button>
-    </div>`
-).join("") || "Aucun bien enregistré.";
+
+document.getElementById("houseList").innerHTML = `
+
+    <div class="lease-table-wrap">
+        <table class="lease-table">
+
+            <thead>
+                <tr>
+                    <th>Nom du bien</th>
+                    <th>Type</th>
+                    <th>Adresse</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                ${houses.map(h => `
+                    <tr>
+                        <td>${h.name || "Non renseigné"}</td>
+                        <td>${h.type || "Non renseigné"}</td>
+                        <td>${h.address || "Non renseignée"}</td>
+                        <td>${h.description || "Non renseignée"}</td>
+                        <td>
+                            <button type="button"
+                                class="action"
+                                onclick="openProperty('${h.id}')">
+                                Ouvrir
+                            </button>
+                        </td>
+                    </tr>
+                `).join("")}
+            </tbody>
+
+        </table>
+    </div>
+
+` || "Aucun bien enregistré.";
+
 
 const paymentRows = payments.map(p => {
     const date = p.payment_date || p.date || "Date inconnue";
@@ -2323,28 +2350,61 @@ async function openProperty(propertyId) {
     `;
 
   
-document.getElementById("unitList").innerHTML =
-    units.map(unit => `
-        <div class="panel">
-            <h4>${unit.name}</h4>
-            <p>Mode : ${unit.rental_mode || "mensuel"}</p>
-            <p>Tarif : ${
-                unit.rental_mode === "journalier"
-                    ? money(unit.daily_rent || 0) + " / jour"
-                    : unit.rental_mode === "horaire"
-                    ? money(unit.hourly_rent || 0) + " / heure"
-                    : money(unit.monthly_rent || 0) + " / mois"
-            }</p>
-            <p>Statut : ${unit.status}</p>
 
-            <button type="button" class="action"
-                onclick="showUnitDetails('${unit.id}')">
-                Voir les détails
-            </button>
-        </div>
-    `).join("") || "Aucune unité enregistrée.";
-    
+document.getElementById("unitList").innerHTML = `
+
+    <div class="lease-table-wrap">
+        <table class="lease-table">
+
+            <thead>
+                <tr>
+                    <th>Référence</th>
+                    <th>Mode de location</th>
+                    <th>Tarif</th>
+                    <th>Statut</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                ${units.map(unit => `
+
+                    <tr>
+                        <td>${unit.name || "Non renseigné"}</td>
+
+                        <td>${unit.rental_mode || "mensuel"}</td>
+
+                        <td>
+                            ${
+                                unit.rental_mode === "journalier"
+                                    ? money(unit.daily_rent || 0) + " / jour"
+                                    : unit.rental_mode === "horaire"
+                                    ? money(unit.hourly_rent || 0) + " / heure"
+                                    : money(unit.monthly_rent || 0) + " / mois"
+                            }
+                        </td>
+
+                        <td>${unit.status || "Non renseigné"}</td>
+
+                        <td>
+                            <button type="button"
+                                class="action"
+                                onclick="showUnitDetails('${unit.id}')">
+                                Voir les détails
+                            </button>
+                        </td>
+                    </tr>
+
+                `).join("")}
+            </tbody>
+
+        </table>
+    </div>
+
+` || "Aucune unité enregistrée.";
+
 document.getElementById("unitDetailsPanel").hidden = true;
+
 
 
     document.getElementById("propertyDetailsPanel").hidden = false;
