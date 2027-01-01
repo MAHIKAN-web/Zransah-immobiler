@@ -3146,9 +3146,31 @@ profilePhone.value=profile.phone||"";
 profileEmail.value=profile.email||"";
 document.getElementById("owner").textContent=profile.name||"Espace propriétaire";
 render();
-  document.getElementById("addUnitButton").addEventListener("click", () => {
+ 
+document.getElementById("addUnitButton").addEventListener("click", () => {
+
+    // Indiquer clairement qu'il s'agit d'une nouvelle unité
+    window.currentUnitId = null;
+
+    // Vider les anciennes informations
+    document.getElementById("unitForm").reset();
+
+    // Rétablir le titre du formulaire
+    document.querySelector("#unitFormPanel h3").textContent =
+        "Enregistrer une unité";
+
+    // Rétablir le texte du bouton
+    document.querySelector("#unitForm button[type='submit']").textContent =
+        "Enregistrer l'unité";
+
+    // Afficher le formulaire
     document.getElementById("unitFormPanel").hidden = false;
+
+    // Masquer les anciens détails
+    document.getElementById("unitDetailsPanel").hidden = true;
+
 });
+
 document.getElementById("cancelUnitButton").addEventListener("click", () => {
     document.getElementById("unitForm").reset();
     document.getElementById("unitFormPanel").hidden = true;
