@@ -1289,68 +1289,191 @@ async function showTenantPayments() {
     }
 }
 
+
 async function showTenantReceipts() {
     try {
         const leases = await getCurrentTenantLeases();
         const payments = await getTenantPayments();
-        const leaseNames = new Map(leases.map(l => [l.id, l.unit?.name || "Logement"]));
+
+        const leaseNames = new Map(
+            leases.map(l => [l.id, l.unit?.name || "Logement"])
+        );
 
         if (!payments.length) {
-            showTenantDetail("Mes quittances", "<p>Aucune quittance disponible : aucun paiement validé.</p>");
+            showTenantDetail(
+                "Mes quittances",
+                "<p>Aucune quittance disponible : aucun paiement validé.</p>"
+            );
             return;
         }
 
-        showTenantDetail("Mes quittances", payments.map((p, index) => `
-            <div class="card" style="margin:12px 0;">
-                <h4>Quittance – ${p.period || tenantFormatDate(p.payment_date)}</h4>
-                <p><strong>Logement :</strong> ${tenantEscape(leaseNames.get(p.lease_id) || "Logement")}</p>
-                <p><strong>Date du paiement :</strong> ${tenantFormatDate(p.payment_date)}</p>
-                <p><strong>Montant reçu :</strong> ${tenantFormatMoney(p.amount)}</p>
-                <p><strong>Moyen de paiement :</strong> ${tenantEscape(p.payment_method || "—")}</p>
-                <p><strong>Référence :</strong> ${tenantEscape(p.receipt_number || p.id)}</p>
-                <button type="button" class="action" data-tenant-receipt="${index}">Imprimer / télécharger la quittance</button>
+        // Création du tableau des quittances
+        showTenantDetail("Mes quittances", `
+            <div class="lease-table-wrap">
+                <table class="lease-table">
+                    <thead>
+                        <tr>
+                            <th>Période</th>
+                            <th>Logement</th>
+                            <th>Date de paiement</th>
+                            <th>Montant reçu</th>
+                            <th>Moyen de paiement</th>
+                            <th>Référence</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${payments.map((p, index) => `
+                            <tr>
+                                <td>${tenantEscape(
+                                    p.period || tenantFormatDate(p.payment_date)
+                                )}</td>
+                                <td>${tenantEscape(
+                                    leaseNames.get(p.lease_id) || "Logement"
+                                )}</td>
+                                <td>${tenantFormatDate(p.payment_date)}</td>
+                                <td>${tenantFormatMoney(p.amount)}</td>
+                                <td>${tenantEscape(p.payment_method || "—")}</td>
+                                <td>${tenantEscape(p.receipt_number || p.id)}</td>
+                                <td>
+                                    <button
+                                        type="button"
+                                        class="action"
+                                        data-tenant-receipt="${index}">
+                                        Imprimer
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
             </div>
-        `).join(""));
+        `);
 
+        // Gestion de l'impression des quittances
         document.querySelectorAll("[data-tenant-receipt]").forEach(button => {
+
             button.addEventListener("click", () => {
-                const payment = payments[Number(button.dataset.tenantReceipt)];
-                const tenantName = window.currentTenantRecord?.full_name ||
-                    window.currentTenantProfile?.full_name || "Locataire";
+
+                const payment =
+                    payments[Number(button.dataset.tenantReceipt)];
+
+                const tenantName =
+                    window.currentTenantRecord?.full_name ||
+                    window.currentTenantProfile?.full_name ||
+                    "Locataire";
+
                 const receiptWindow = window.open("", "_blank");
+
                 if (!receiptWindow) {
                     alert("Autorise les fenêtres pop-up pour imprimer la quittance.");
                     return;
                 }
+
                 receiptWindow.document.write(`
-                    <!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
-                    <title>Quittance de loyer</title>
-                    <style>
-                    body{font-family:Arial,sans-serif;color:#222;padding:35px;max-width:760px;margin:auto}
-                    h1{text-align:center;color:#123c32}.line{border-bottom:1px solid #ccc;padding:12px 0}
-                    .amount{font-size:22px;font-weight:bold;margin:25px 0}.sign{margin-top:70px;text-align:right}
-                    </style></head><body>
-                    <h1>ZRANSAH IMMOBILIER</h1><h2 style="text-align:center">QUITTANCE DE LOYER</h2>
-                    <p class="line"><strong>Locataire :</strong> ${tenantEscape(tenantName)}</p>
-                    <p class="line"><strong>Logement :</strong> ${leaseNames.get(payment.lease_id) || "Logement"}</p>
-                    <p class="line"><strong>Période concernée :</strong> ${tenantEscape(payment.period || "—")}</p>
-                    <p class="line"><strong>Date de paiement :</strong> ${tenantFormatDate(payment.payment_date)}</p>
-                    <p class="line"><strong>Moyen de paiement :</strong> ${tenantEscape(payment.payment_method || "—")}</p>
-                    <p class="amount">Montant reçu : ${tenantFormatMoney(payment.amount)}</p>
-                    <p class="line"><strong>Référence :</strong> ${tenantEscape(payment.receipt_number || payment.id)}</p>
-                    <p>Le présent document atteste de la réception du montant indiqué ci-dessus.</p>
-                    <div class="sign">Le propriétaire / gestionnaire<br><br><br>Signature</div>
-                    <script>window.onload=()=>window.print();<\/script>
-                    </body></html>
+                    <!DOCTYPE html>
+                    <html lang="fr">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Quittance de loyer</title>
+                        <style>
+                            body {
+                                font-family: Arial, sans-serif;
+                                color: #222;
+                                padding: 35px;
+                                max-width: 760px;
+                                margin: auto;
+                            }
+                            h1 {
+                                text-align: center;
+                                color: #123c32;
+                            }
+                            .line {
+                                border-bottom: 1px solid #ccc;
+                                padding: 12px 0;
+                            }
+                            .amount {
+                                font-size: 22px;
+                                font-weight: bold;
+                                margin: 25px 0;
+                            }
+                            .sign {
+                                margin-top: 70px;
+                                text-align: right;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <h1>ZRANSAH IMMOBILIER</h1>
+                        <h2 style="text-align:center">QUITTANCE DE LOYER</h2>
+
+                        <p class="line">
+                            <strong>Locataire :</strong>
+                            ${tenantEscape(tenantName)}
+                        </p>
+
+                        <p class="line">
+                            <strong>Logement :</strong>
+                            ${tenantEscape(leaseNames.get(payment.lease_id) || "Logement")}
+                        </p>
+
+                        <p class="line">
+                            <strong>Période concernée :</strong>
+                            ${tenantEscape(payment.period || "—")}
+                        </p>
+
+                        <p class="line">
+                            <strong>Date de paiement :</strong>
+                            ${tenantFormatDate(payment.payment_date)}
+                        </p>
+
+                        <p class="line">
+                            <strong>Moyen de paiement :</strong>
+                            ${tenantEscape(payment.payment_method || "—")}
+                        </p>
+
+                        <p class="amount">
+                            Montant reçu : ${tenantFormatMoney(payment.amount)}
+                        </p>
+
+                        <p class="line">
+                            <strong>Référence :</strong>
+                            ${tenantEscape(payment.receipt_number || payment.id)}
+                        </p>
+
+                        <p>
+                            Le présent document atteste de la réception
+                            du montant indiqué ci-dessus.
+                        </p>
+
+                        <div class="sign">
+                            Le propriétaire / gestionnaire
+                            <br><br><br>
+                            Signature
+                        </div>
+
+                        <script>
+                            window.onload = () => window.print();
+                        <\/script>
+                    </body>
+                    </html>
                 `);
+
                 receiptWindow.document.close();
             });
         });
+
     } catch (error) {
+
         console.error("Erreur quittances locataire :", error);
-        showTenantDetail("Mes quittances", `<p>Impossible de charger les quittances : ${error.message}</p>`);
+
+        showTenantDetail(
+            "Mes quittances",
+            `<p>Impossible de charger les quittances : ${error.message}</p>`
+        );
     }
 }
+
 
 function showTenantProfile() {
     const profile = window.currentTenantProfile || {};
