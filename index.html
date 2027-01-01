@@ -1898,6 +1898,8 @@ leases.forEach(lease => {
 table.appendChild(tbody);
 wrapper.appendChild(table);
 leaseList.appendChild(wrapper);
+  } catch (error) {
+        
         console.error("Erreur de chargement des contrats :", error);
 
         leaseList.textContent =
