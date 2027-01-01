@@ -1898,9 +1898,15 @@ leases.forEach(lease => {
 table.appendChild(tbody);
 wrapper.appendChild(table);
 leaseList.appendChild(wrapper);
-  } catch (error) {
-        
+
+    } catch (error) {
+
         console.error("Erreur de chargement des contrats :", error);
+
+        leaseList.textContent =
+            "Impossible de charger les contrats : " + error.message;
+    }
+}
 
         leaseList.textContent =
             "Impossible de charger les contrats : " + error.message;
