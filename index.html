@@ -35,6 +35,43 @@ th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left;font-size:14px}
 .section.active{display:block}
 small{color:#66776e}
 footer{text-align:center;padding:25px;color:#68776e}
+/* Tableau de la liste des contrats */
+.lease-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.lease-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    background: white;
+}
+
+.lease-table th {
+    background: #e8f0ec;
+    color: #123c32;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.lease-table th,
+.lease-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+    font-size: 13px;
+}
+
+.lease-table tbody tr:hover {
+    background: #f3f8f5;
+}
+
+.lease-status {
+    color: #176b50;
+    font-weight: bold;
+}
+    
 </style>
   
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
