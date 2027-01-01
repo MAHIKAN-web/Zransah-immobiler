@@ -3171,10 +3171,23 @@ document.getElementById("addUnitButton").addEventListener("click", () => {
 
 });
 
+
 document.getElementById("cancelUnitButton").addEventListener("click", () => {
+
+    window.currentUnitId = null;
+
     document.getElementById("unitForm").reset();
+
     document.getElementById("unitFormPanel").hidden = true;
+
+    document.querySelector("#unitFormPanel h3").textContent =
+        "Enregistrer une unité";
+
+    document.querySelector("#unitForm button[type='submit']").textContent =
+        "Enregistrer l'unité";
+
 });
+
 
  
 
