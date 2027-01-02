@@ -1337,7 +1337,7 @@ async function showTenantPayments() {
         const rows = payments.map(p => `
             <tr>
                 <td>${tenantFormatDate(p.payment_date)}</td>
-                <td>${tenantEscape(p.period || "—")}</td>
+               <td>${tenantEscape(tenantFormatPeriod(p.period))}</td>
                 <td>${tenantEscape(leaseNames.get(p.lease_id) || "Logement")}</td>
                 <td>${tenantFormatMoney(p.amount)}</td>
                 <td>${tenantEscape(p.payment_method || "—")}</td>
