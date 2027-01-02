@@ -1171,29 +1171,59 @@ async function getCurrentTenantLeases() {
     return data || [];
 }
 
+
 async function showTenantContract() {
     try {
         const leases = await getCurrentTenantLeases();
+
         if (!leases.length) {
-            showTenantDetail("Mon contrat de bail", "<p>Aucun contrat n'est encore associé à ton dossier.</p>");
+            showTenantDetail(
+                "Mon contrat de bail",
+                "<p>Aucun contrat n'est encore associé à ton dossier.</p>"
+            );
             return;
         }
 
-        const content = leases.map(lease => `
-            <div class="card" style="margin:12px 0;">
-                <h4>${tenantEscape(lease.unit?.name || "Logement non précisé")}</h4>
-                <p><strong>Statut :</strong> ${tenantEscape(lease.status || "Non renseigné")}</p>
-                <p><strong>Date de début :</strong> ${tenantFormatDate(lease.start_date)}</p>
-                <p><strong>Date de fin :</strong> ${tenantFormatDate(lease.end_date)}</p>
-                <p><strong>Loyer mensuel :</strong> ${tenantFormatMoney(lease.monthly_rent)}</p>
-                <p><strong>Caution :</strong> ${tenantFormatMoney(lease.deposit)}</p>
-                <p><strong>Jour d'échéance :</strong> ${tenantEscape(lease.rent_due_day || "Non renseigné")}</p>
+        const content = `
+            <div class="lease-table-wrap">
+                <table class="lease-table">
+                    <thead>
+                        <tr>
+                            <th>Logement</th>
+                            <th>Statut</th>
+                            <th>Date de début</th>
+                            <th>Date de fin</th>
+                            <th>Loyer mensuel</th>
+                            <th>Caution</th>
+                            <th>Jour d'échéance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${leases.map(lease => `
+                            <tr>
+                                <td>${tenantEscape(lease.unit?.name || "Logement non précisé")}</td>
+                                <td class="lease-status">${tenantEscape(lease.status || "Non renseigné")}</td>
+                                <td>${tenantFormatDate(lease.start_date)}</td>
+                                <td>${tenantFormatDate(lease.end_date)}</td>
+                                <td>${tenantFormatMoney(lease.monthly_rent)}</td>
+                                <td>${tenantFormatMoney(lease.deposit)}</td>
+                                <td>Le ${tenantEscape(lease.rent_due_day || "Non renseigné")}</td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
             </div>
-        `).join("");
+        `;
+
         showTenantDetail("Mon contrat de bail", content);
+
     } catch (error) {
         console.error("Erreur contrat locataire :", error);
-        showTenantDetail("Mon contrat de bail", `<p>Impossible de charger le contrat : ${error.message}</p>`);
+
+        showTenantDetail(
+            "Mon contrat de bail",
+            `<p>Impossible de charger le contrat : ${tenantEscape(error.message)}</p>`
+        );
     }
 }
 
