@@ -1372,8 +1372,9 @@ async function showTenantReceipts() {
                             <th>Date de paiement</th>
                             <th>Montant reçu</th>
                             <th>Moyen de paiement</th>
-                            <th>Référence</th>
-                            <th>Action</th>
+                           <th>Référence</th>
+                           <th>Statut</th>
+                           <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1389,9 +1390,10 @@ async function showTenantReceipts() {
                                 <td>${tenantFormatMoney(p.amount)}</td>
                                 <td>${tenantEscape(p.payment_method || "—")}</td>
                                 <td>${tenantEscape(p.receipt_number || p.id)}</td>
+                                <td>${tenantEscape(tenantFormatStatus(p.status))}</td>
                                 <td>
-                                    <button
-                                        type="button"
+                                <button
+                                  type="button"
                                         class="action"
                                         data-tenant-receipt="${index}">
                                         Imprimer
