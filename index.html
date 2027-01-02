@@ -1141,6 +1141,28 @@ function tenantFormatMoney(value) {
     return Number(value || 0).toLocaleString("fr-FR") + " FCFA";
 }
 
+     function tenantFormatPeriod(period) {
+    if (!period) return "—";
+
+    const mois = [
+        "jan", "fév", "mar", "avr",
+        "mai", "juin", "juil", "août",
+        "sep", "oct", "nov", "déc"
+    ];
+
+          
+    const parts = String(period).substring(0, 7).split("-");
+
+    if (parts.length !== 2) return period;
+
+    const annee = parts[0];
+    const numeroMois = Number(parts[1]);
+
+    if (numeroMois < 1 || numeroMois > 12) return period;
+
+    return `${mois[numeroMois - 1]}-${annee}`;
+}
+
     function tenantFormatStatus(status) {
     const labels = {
         paid: "Payé",
@@ -1381,7 +1403,7 @@ async function showTenantReceipts() {
                         ${payments.map((p, index) => `
                             <tr>
                                 <td>${tenantEscape(
-                                    p.period || tenantFormatDate(p.payment_date)
+                                   tenantFormatPeriod(p.period || p.payment_date)
                                 )}</td>
                                 <td>${tenantEscape(
                                     leaseNames.get(p.lease_id) || "Logement"
