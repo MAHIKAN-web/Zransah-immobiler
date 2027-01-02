@@ -1218,7 +1218,7 @@ async function showTenantContract() {
                         ${leases.map(lease => `
                             <tr>
                                 <td>${tenantEscape(lease.unit?.name || "Logement non précisé")}</td>
-                                <td class="lease-status">${tenantEscape(lease.status || "Non renseigné")}</td>
+                               <td class="lease-status">${tenantEscape(tenantFormatStatus(lease.status))}</td>
                                 <td>${tenantFormatDate(lease.start_date)}</td>
                                 <td>${tenantFormatDate(lease.end_date)}</td>
                                 <td>${tenantFormatMoney(lease.monthly_rent)}</td>
