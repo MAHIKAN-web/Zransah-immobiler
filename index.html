@@ -1141,6 +1141,22 @@ function tenantFormatMoney(value) {
     return Number(value || 0).toLocaleString("fr-FR") + " FCFA";
 }
 
+    function tenantFormatStatus(status) {
+    const labels = {
+        paid: "Payé",
+        pending: "En attente",
+        validated: "Validé",
+        active: "Actif",
+        inactive: "Inactif",
+        cancelled: "Résilié",
+        overdue: "En retard"
+    };
+
+    if (!status) return "Non renseigné";
+
+    return labels[String(status).toLowerCase()] || status;
+}
+
 function showTenantDetail(title, htmlContent) {
     document.getElementById("tenantDetailTitle").textContent = title;
     document.getElementById("tenantDetailContent").innerHTML = htmlContent;
@@ -1255,7 +1271,7 @@ async function showTenantSchedules() {
                 <td>${tenantFormatDate(item.due_date)}</td>
                 <td>${tenantEscape(leaseNames.get(item.lease_id) || "Logement")}</td>
                 <td>${tenantFormatMoney(item.amount_due)}</td>
-                <td>${tenantEscape(item.status || "En attente")}</td>
+               <td>${tenantEscape(tenantFormatStatus(item.status))}</td>
             </tr>
         `).join("");
 
@@ -1303,12 +1319,20 @@ async function showTenantPayments() {
                 <td>${tenantEscape(leaseNames.get(p.lease_id) || "Logement")}</td>
                 <td>${tenantFormatMoney(p.amount)}</td>
                 <td>${tenantEscape(p.payment_method || "—")}</td>
+                <td>${tenantEscape(tenantFormatStatus(p.status))}</td>
             </tr>
         `).join("");
 
         showTenantDetail("Mes paiements", `
             <div class="table-wrap"><table>
-                <thead><tr><th>Date du versement</th><th>Période</th><th>Logement</th><th>Montant</th><th>Moyen</th></tr></thead>
+               <thead><tr>
+    <th>Date du versement</th>
+    <th>Période</th>
+    <th>Logement</th>
+    <th>Montant</th>
+    <th>Moyen</th>
+    <th>Statut</th>
+</tr></thead>
                 <tbody>${rows}</tbody>
             </table></div>
             <p><strong>Total des paiements validés : ${tenantFormatMoney(payments.reduce((sum, p) => sum + Number(p.amount || 0), 0))}</strong></p>
